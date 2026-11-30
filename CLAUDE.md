@@ -126,6 +126,10 @@ Since your shell state does not persist between commands, activation won't carry
 code through the environment explicitly: `conda run --no-capture-output -n tinyscheg python <args>`
 (e.g. `conda run --no-capture-output -n tinyscheg python src/main.py exampleInput.yml -o schedule.csv`;
 see `docs/reference/command-line.md`).
+In your shell, `conda` is a shell function copied from my profile without the `CONDA_EXE` variable it relies on, so
+`conda run ...` fails with "bash: command not found". Call the executable instead: `/usr/bin/conda run ...` in place
+of `conda run ...` in every command in this file. MkDocs runs the same way:
+`/usr/bin/conda run --no-capture-output -n tinyscheg python -m mkdocs build --strict`.
 The code is the `tinyscheg` package in `src/tinyscheg/`, split into subpackages by domain (see
 `docs/explanation/architecture.md#code-layout`). Modules import each other by full package path
 (e.g. `from tinyscheg.timing.datetime_range import DateTimeRange`). Running `python src/main.py` puts `src/` on the
