@@ -1,22 +1,28 @@
 """
-The worker panel (ADR 0052): a language model plays each worker of a schedule, reading it as published and writing
-down what they would complain about, as a check on the schedule audit. Development only: it runs headless Claude Code
-(`claude -p`) on the account in use, with no API key and nothing installed.
+The worker panel (ADR 0052, ADR 0056): a language model plays each worker of a schedule, reading it as published and
+listing their complaints, as a check on the schedule audit. The instructions state, for each kind of complaint, when
+it's worth raising, by comparison with the others. Development only: it runs headless Claude Code (`claude -p`) on the
+account in use, with no API key and nothing installed.
 
 Each worker sees facts, with no thresholds or targets: how the workplace works, the schedule as a grid of numbered
-shifts, who is away when, roles, every worker's hours and rests, and their own profile (only their own likes and
-dislikes). The part every worker of a schedule shares goes in the system prompt, so that each worker after the first
-reads it from the cache; the worker's own profile is the message.
+shifts, who is away when, roles, every worker's hours, shifts (each with who it's with) and rests (each with the shift
+before it), and their own profile (their own shifts and rests again, and only their own likes and dislikes). The part
+every worker of a schedule shares goes in the system prompt, so that each worker after the first reads it from the
+cache; the worker's own profile is the message. `write --no-cues` writes the input without the three lookups ADR 0056
+added (partners, the shift before a rest, the worker's own shifts in their profile), for comparison.
+
+Workers run on Haiku at medium effort, at high effort for a schedule longer than LONG_SCHEDULE_HOURS, its history
+included; an empty reply with no thinking is asked again (ADR 0056).
 
 Schedules come from a tuning stage's results (tools/tune.py), named <input>-first (the first period) or <input>-both
 (the second period, with the first as its history).
 Usage (from the repository root):
-  PYTHONPATH=src python tools/worker_panel.py write OUT SCHEDULE [SCHEDULE ...] [--stage STAGE]
+  PYTHONPATH=src python tools/worker_panel.py write OUT SCHEDULE [SCHEDULE ...] [--stage STAGE] [--no-cues]
       write each schedule's input files to OUT/inputs/
-  PYTHONPATH=src python tools/worker_panel.py run OUT RUN SCHEDULE [SCHEDULE ...] [--model MODEL] [--sample N]
-                                                  [--seed SEED] [--dry-run]
+  PYTHONPATH=src python tools/worker_panel.py run OUT RUN SCHEDULE [SCHEDULE ...] [--model MODEL] [--effort LEVEL]
+                                                  [--sample N] [--seed SEED] [--dry-run]
       run the workers (every one, or N drawn at random per schedule) and write their answers and each one's tokens
-      and cost to OUT/answers/RUN/
+      and cost to OUT/answers/RUN/; --effort overrides the effort chosen by the schedule's length
 """
 from __future__ import annotations
 
@@ -42,21 +48,71 @@ from tinyscheg.model.worker import ANY_ROLE
 from tinyscheg.parsing.input_reader import read_input
 
 DEFAULT_STAGE = "next-period"
-DEFAULT_MODEL = "sonnet"
-EFFORT = "low"
+DEFAULT_MODEL = "haiku"  # ADR 0056 (Sonnet at low effort stays the occasional quality reference)
+EFFORT = "medium"
+LONG_SCHEDULE_EFFORT = "high"
+LONG_SCHEDULE_HOURS = 48  # a schedule longer than this, its history included, runs at LONG_SCHEDULE_EFFORT (ADR 0056)
+EMPTY_RETRIES = 1  # how many times an empty reply with no thinking at all (a non-answer) is asked again (ADR 0056)
 SAMPLE_PER_SCHEDULE = 4  # a routine check (ADR 0052): enough to catch every finding seen 7 times or more in 174 workers
 TIMEOUT_SECONDS = 600
 FIXED_EMPTY_FOLDER = pathlib.Path(tempfile.gettempdir()) / "tinyscheg-worker-panel"
 FIRST, BOTH = "first", "both"
-USAGE_FIELDS = ("schedule", "worker", "model", "input", "cache_write", "cache_read", "output", "thinking", "cost_usd",
-                "seconds", "complaints")
+FACTS_SUFFIX = ".json"  # beside a schedule's input files: what `run` needs to know about it (its length in hours)
+USAGE_FIELDS = ("schedule", "worker", "model", "effort", "input", "cache_write", "cache_read", "output", "thinking",
+                "cost_usd", "seconds", "complaints", "retries", "retry_output", "retry_cost_usd")
+# The instructions (ADR 0056): for each kind of complaint, the conditions under which it's worth raising, stated as
+# comparisons with the others; rewording within ADR 0056's principles is an ordinary change
 SYSTEM_PROMPT = """\
 You are one of the workers on a shift schedule that has just been published. The workplace and the schedule are \
 described below; the message names you.
 
-Read the schedule as this worker would, and write down each thing about your own schedule that you would complain \
-about to whoever made it.
-Raise what you would actually raise. If you would have nothing to say, answer with an empty list.
+Whoever made the schedule asks every worker for **every complaint that fits the kinds below, however small**. They \
+compare the lists across workers, to check the schedule was made fairly and to share out what can't be avoided as \
+evenly as possible. So don't leave a complaint out because it's small, or because you think others have it worse.
+
+Read the schedule as this worker would, and list each complaint about your own schedule.
+
+What to raise:
+- Workload: your workload is worth complaining about only if all of these hold:
+  - Your hours, as a share of your available hours, are a bigger share than at least one other worker's.
+  - Your share is greater than or equal to that of most others.
+  Work is meant to be shared in proportion to availability, so compare your hours and availability with the others' in \
+the hours table.
+- Rest: a rest between two of your shifts is worth complaining about only if all of these hold:
+  - At least one other worker gets more rest than you, per hour of the shift before it.
+  - Most of the rests listed in the schedule (everyone's, yours included) are as long as yours or longer, per hour of \
+the shift before them. For example, if 20 of the 30 rests listed are as long as yours or longer, per hour, yours \
+qualifies; if only 5 are, it doesn't.
+  Rests compare per hour of the shift before them: a 6 h rest after a 2 h shift is as good as a 12 h rest after a 4 h \
+shift, and better than an 8 h rest after a 4 h shift. No rest is too short on its own: what matters is how it compares \
+with others'. Compare with everyone's rests listed in the schedule.
+- People you like: a shift is worth complaining about only if all of these hold:
+  - You share it with others (not one you're alone on).
+  - None of them is on your list of people you like working with.
+  - Your list of people you like isn't empty.
+  Each such shift is a complaint of its own.
+- People you dislike: a shift is worth complaining about only if all of these hold:
+  - Someone on your list of people you don't like working with is on it. Someone who isn't on your list of people you \
+like isn't someone you dislike.
+  - Your list of people you don't like isn't empty.
+  This holds even if someone you like is on the shift too.
+You don't have to be the worst off: being worse off than some others is enough.
+
+What isn't a reason to complain:
+- The shifts themselves: their times, lengths and how many slots they have were set before the schedule was made and \
+can't change (though a shift's length does matter for the rest after it, see Rest). Every hour counts the same, so the \
+time of day a shift falls at doesn't matter, and neither does being alone at a one-slot post or working a short shift.
+- Having less work than others: shifts are a duty, and everyone would rather work less.
+- Other people's schedules: complain about how your own schedule compares, not that someone else's is better or worse.
+- Variety: working with the same people, or at the same post, again and again.
+- Which post or role you're given. Their names are only labels: they say nothing about how hard, tiring or important \
+the work is.
+
+How to write them:
+- Raise each complaint on its own, even if your schedule is good overall or something else makes up for it.
+- Raise it even if you think it couldn't have been avoided, and say so in "avoidable".
+- Take the numbers from the schedule; don't guess or round them.
+- If nothing applies, answer with an empty list.
 
 Answer with only a JSON list, one entry per complaint:
 - "complaint": the complaint, in your own words
@@ -190,16 +246,54 @@ def away_and_roles(context: audit.AuditContext, schedule_input: ScheduleInput, n
     return lines + [""]
 
 
-def everyone(context: audit.AuditContext, crews: Sequence[Sequence[int]], names: Sequence[str],
-             number: dict[int, int]) -> list[str]:
+def partners_text(worker: int, crew: Sequence[int], names: Sequence[str]) -> str:
+    """Who else works a shift, as a worker's shifts list it: 'with Drew', 'with Drew and Harper', or 'alone'."""
+    others = [names[w] for w in crew if w != worker]
+    if not others:
+        return "alone"
+    return "with " + (others[0] if len(others) == 1 else ", ".join(others[:-1]) + " and " + others[-1])
+
+
+def shifts_and_rests(context: audit.AuditContext, crews: Sequence[Sequence[int]], names: Sequence[str],
+                     number: dict[int, int], cues: bool) -> list[tuple[str, list[str]]]:
     """
-    Every worker's facts: hours available and worked, the share of their available time worked, their shifts (each
-    with its length; the grid shows who with) and rests: the time they were available, then, where it differs, the
-    whole gap (ADR 0055: workers compared whole gaps, time between schedules included)
+    Each worker's shifts (each with its length and, with the cues, who it's with; ADR 0056) and rests: the time they
+    were available (with the cues, then the length of the shift before it; ADR 0056), then, where it differs, the whole
+    gap (ADR 0055: workers compared whole gaps, time between schedules included)
     :param context: AuditContext
     :param crews: the workers of each shift
     :param names: the workers' names
     :param number: each shift's number as shown
+    :param cues: whether to add ADR 0056's lookups (partners, the shift before a rest)
+    :return: per worker, in order: their shifts as listed (e.g. '#4 (2 h, with Drew), #9 (4 h, alone)', '' for none),
+             and their rest lines
+    """
+    found = []
+    for worker in range(len(names)):
+        facts = audit.worker_facts(context, crews, worker)
+        shifts = ", ".join(f"#{number[s]} ({hours_text(audit.shift_hours(context, s))}"
+                           + (f", {partners_text(worker, crews[s], names)})" if cues else ")") for s in facts.shifts)
+        rests = []
+        for rest in facts.rests:
+            gap = (context.shifts[rest.after].time.start - context.shifts[rest.before].time.end) / dt.timedelta(hours=1)
+            away = gap - rest.hours
+            rests.append(f"  - rest between #{number[rest.before]} and #{number[rest.after]}: {hours_text(rest.hours)}"
+                         + (f", after a {hours_text(audit.shift_hours(context, rest.before))} shift" if cues else "")
+                         + (f" (a {hours_text(gap)} gap, {hours_text(away)} of it away or between schedules)"
+                            if away > audit.EPSILON else ""))
+        found.append((shifts, rests))
+    return found
+
+
+def everyone(context: audit.AuditContext, crews: Sequence[Sequence[int]], names: Sequence[str],
+             own: Sequence[tuple[str, list[str]]]) -> list[str]:
+    """
+    Every worker's facts: hours available and worked, the share of their available time worked, and their shifts and
+    rests (from shifts_and_rests)
+    :param context: AuditContext
+    :param crews: the workers of each shift
+    :param names: the workers' names
+    :param own: each worker's shifts and rest lines, from shifts_and_rests
     :return: the sections' lines
     """
     facts = [audit.worker_facts(context, crews, w) for w in range(len(names))]
@@ -209,43 +303,78 @@ def everyone(context: audit.AuditContext, crews: Sequence[Sequence[int]], names:
         share = f"{f.hours / f.availability:.0%}" if f.availability else "-"
         lines.append(f"| {name} | {hours_text(f.availability)} | {hours_text(f.hours)} | {share} | {len(f.shifts)} |")
     lines += ["", "## Every worker's shifts and rests", ""]
-    for name, f in zip(names, facts):
-        shifts = ", ".join(f"#{number[s]} ({hours_text(audit.shift_hours(context, s))})" for s in f.shifts)
+    for name, (shifts, rests) in zip(names, own):
         lines.append(f"- {name}: {shifts or 'no shifts'}")
-        for rest in f.rests:
-            gap = (context.shifts[rest.after].time.start - context.shifts[rest.before].time.end) / dt.timedelta(hours=1)
-            away = gap - rest.hours
-            lines.append(f"  - rest between #{number[rest.before]} and #{number[rest.after]}: {hours_text(rest.hours)}"
-                         + (f" (a {hours_text(gap)} gap, {hours_text(away)} of it away or between schedules)"
-                            if away > audit.EPSILON else ""))
+        lines += rests
     return lines + [""]
 
 
-def shared_text(context: audit.AuditContext, assignment: tuple[int, ...], schedule_input: ScheduleInput) -> str:
+def input_texts(context: audit.AuditContext, assignment: tuple[int, ...], schedule_input: ScheduleInput,
+                cues: bool = True) -> tuple[str, dict[str, str]]:
+    """
+    A schedule's input: what every worker sees, and each worker's profile
+    :param context: AuditContext of the schedule (with a history, the whole schedule)
+    :param assignment: a worker index per slot (of the whole schedule)
+    :param schedule_input: ScheduleInput
+    :param cues: whether to add ADR 0056's lookups (partners, the shift before a rest, the worker's own shifts and
+                 rests in their profile); without them, the input of ADR 0052 and ADR 0055
+    :return: (the shared text, each worker's profile by name), in Markdown
+    """
+    crews = audit.workers_by_shift(context, assignment)
+    names = [w.name for w in schedule_input.workers]
+    number = numbering(context)
+    own = shifts_and_rests(context, crews, names, number, cues)
+    shared = "\n".join(["# A published shift schedule", ""] + workplace(schedule_input)
+                       + schedule_grid(context, crews, names, number) + away_and_roles(context, schedule_input, names)
+                       + everyone(context, crews, names, own))
+    profiles = {name: profile_text(schedule_input, name, own_shifts if cues else ("", []))
+                for name, own_shifts in zip(names, own)}
+    return shared, profiles
+
+
+def shared_text(context: audit.AuditContext, assignment: tuple[int, ...], schedule_input: ScheduleInput,
+                cues: bool = True) -> str:
     """
     What every worker of a schedule sees: the workplace, the grid, absences, roles, and everyone's hours and rests
     :param context: AuditContext of the schedule (with a history, the whole schedule)
     :param assignment: a worker index per slot (of the whole schedule)
     :param schedule_input: ScheduleInput
+    :param cues: whether to add ADR 0056's lookups
     :return: the text, in Markdown
     """
-    crews = audit.workers_by_shift(context, assignment)
-    names = [w.name for w in schedule_input.workers]
-    number = numbering(context)
-    return "\n".join(["# A published shift schedule", ""] + workplace(schedule_input)
-                     + schedule_grid(context, crews, names, number) + away_and_roles(context, schedule_input, names)
-                     + everyone(context, crews, names, number))
+    return input_texts(context, assignment, schedule_input, cues)[0]
 
 
-def profile_text(schedule_input: ScheduleInput, worker_name: str) -> str:
-    """The worker's own profile, the message: their roles, likes and dislikes (nobody else's preferences)."""
+def profile_text(schedule_input: ScheduleInput, worker_name: str, own: tuple[str, list[str]] = ("", [])) -> str:
+    """
+    The worker's own profile, the message: their own shifts and rests (ADR 0056), roles, likes and dislikes (nobody
+    else's preferences)
+    :param schedule_input: ScheduleInput
+    :param worker_name: the worker
+    :param own: their shifts as listed and their rest lines, from shifts_and_rests; no shifts ('') adds no line
+    :return: the text, in Markdown
+    """
     worker = next(w for w in schedule_input.workers if w.name == worker_name)
+    shifts, rests = own
     return "\n".join(["## You", "",
-                      f"You are {worker.name}.",
-                      f"- Your roles: {', '.join(sorted(worker.roles)) or 'none'}",
-                      f"- People you like working with: {', '.join(sorted(worker.likes)) or 'nobody in particular'}",
-                      "- People you'd rather not work with: "
-                      + (", ".join(sorted(worker.dislikes)) or "nobody in particular"), ""])
+                      f"You are {worker.name}."]
+                     + ([f"- Your shifts: {shifts}"] + rests if shifts else [])
+                     + [f"- Your roles: {', '.join(sorted(worker.roles)) or 'none'}",
+                        f"- People you like working with: {', '.join(sorted(worker.likes)) or 'nobody in particular'}",
+                        "- People you'd rather not work with: "
+                        + (", ".join(sorted(worker.dislikes)) or "nobody in particular"), ""])
+
+
+def schedule_hours(schedule_input: ScheduleInput) -> float:
+    """A schedule's length in hours, its history included: from the start of its first period to the end of its last."""
+    periods = [previous.schedule_input.settings.period for previous in schedule_input.history]
+    periods.append(schedule_input.settings.period)
+    return (max(p.end for p in periods) - min(p.start for p in periods)) / dt.timedelta(hours=1)
+
+
+def effort_for(hours: float) -> str:
+    """The effort a schedule of this length runs at (ADR 0056): the long schedules' past LONG_SCHEDULE_HOURS."""
+    return LONG_SCHEDULE_EFFORT if hours > LONG_SCHEDULE_HOURS else EFFORT
 
 
 def load_schedule(stage: str, label: str) -> tuple[audit.AuditContext, tuple[int, ...], ScheduleInput]:
@@ -271,24 +400,41 @@ def load_schedule(stage: str, label: str) -> tuple[audit.AuditContext, tuple[int
     return context, whole, schedule_input
 
 
-def write_inputs(out: pathlib.Path, stage: str, label: str) -> list[pathlib.Path]:
-    """Write a schedule's input files: <label>.md, what everyone sees, and <label>-<worker>.md, each worker's own."""
+def write_inputs(out: pathlib.Path, stage: str, label: str, cues: bool = True) -> list[pathlib.Path]:
+    """
+    Write a schedule's input files: <label>.md, what everyone sees, <label>-<worker>.md, each worker's own, and
+    <label>.json, the schedule's length in hours (for the effort `run` chooses)
+    :param out: the panel's folder (the files go in its inputs/)
+    :param stage: the tuning stage the schedule comes from
+    :param label: the schedule
+    :param cues: whether to add ADR 0056's lookups (see input_texts)
+    :return: the files written
+    """
     context, assignment, schedule_input = load_schedule(stage, label)
     folder = out / "inputs"
     folder.mkdir(parents=True, exist_ok=True)
+    shared, profiles = input_texts(context, assignment, schedule_input, cues)
     paths = [folder / f"{label}.md"]
-    paths[0].write_text(shared_text(context, assignment, schedule_input), encoding="utf-8")
-    for worker in schedule_input.workers:
-        paths.append(folder / f"{label}-{worker.name}.md")
-        paths[-1].write_text(profile_text(schedule_input, worker.name), encoding="utf-8")
+    paths[0].write_text(shared, encoding="utf-8")
+    for name, profile in profiles.items():
+        paths.append(folder / f"{label}-{name}.md")
+        paths[-1].write_text(profile, encoding="utf-8")
+    paths.append(folder / f"{label}{FACTS_SUFFIX}")
+    paths[-1].write_text(json.dumps({"hours": schedule_hours(schedule_input), "cues": cues}), encoding="utf-8")
     return paths
 
 
 # --- running the workers ---
 
-def claude_command(model: str, system_prompt: str) -> list[str]:
-    """The headless command: the given system prompt only, with no tools, MCP servers, settings or saved session."""
-    return ["claude", "-p", "--model", model, "--effort", EFFORT, "--system-prompt", system_prompt,
+def claude_command(model: str, system_prompt: str, effort: str | None = None) -> list[str]:
+    """
+    The headless command: the given system prompt only, with no tools, MCP servers, settings or saved session
+    :param model: the model, e.g. haiku
+    :param system_prompt: the system prompt
+    :param effort: the reasoning effort (None: EFFORT, read when called)
+    :return: the command's arguments
+    """
+    return ["claude", "-p", "--model", model, "--effort", effort or EFFORT, "--system-prompt", system_prompt,
             "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "",
             "--no-session-persistence", "--output-format", "json"]
 
@@ -321,38 +467,73 @@ def draw_workers(names: Sequence[str], count: int | None, rng: random.Random) ->
     return [name for name in names if name in chosen]
 
 
-def run_one(out: pathlib.Path, run: str, model: str, label: str, worker: str) -> dict:
+def schedule_effort(out: pathlib.Path, label: str) -> str:
+    """The effort a schedule's workers run at, by its length as `write` recorded it (ADR 0056)."""
+    facts = out / "inputs" / f"{label}{FACTS_SUFFIX}"
+    if not facts.exists():
+        raise FileNotFoundError(f"no {facts.name} for {label}: run `worker_panel.py write {out} {label}` again")
+    with open(facts, encoding="utf-8") as file:
+        return effort_for(json.load(file)["hours"])
+
+
+def ask(model: str, effort: str, system: str, message: str) -> tuple[dict, list | None]:
     """
-    Run one worker, from the fixed empty folder, and save their answer (the raw reply as .txt if it isn't a JSON list)
+    One call of headless Claude Code, from the fixed empty folder
+    :param model: the model
+    :param effort: the reasoning effort
+    :param system: the system prompt
+    :param message: the message
+    :return: (claude's JSON result, the worker's answer or None if the reply isn't a JSON list)
+    """
+    finished = subprocess.run(claude_command(model, system, effort), input=message, capture_output=True, text=True,
+                              cwd=FIXED_EMPTY_FOLDER, timeout=TIMEOUT_SECONDS, check=True)
+    result = json.loads(finished.stdout)
+    return result, parse_answer(result.get("result", ""))
+
+
+def thinking_tokens(result: dict) -> int:
+    """How many tokens a call spent thinking."""
+    return result["usage"].get("output_tokens_details", {}).get("thinking_tokens", 0)
+
+
+def run_one(out: pathlib.Path, run: str, model: str, effort: str, label: str, worker: str) -> dict:
+    """
+    Run one worker, and save their answer (the raw reply as .txt if it isn't a JSON list). An empty list with no
+    thinking at all is a non-answer, asked again up to EMPTY_RETRIES times; the last attempt's answer is kept
     :param out: the panel's folder
     :param run: the run's name, its folder under answers/
-    :param model: the model, e.g. sonnet
+    :param model: the model, e.g. haiku
+    :param effort: the reasoning effort
     :param label: the schedule
     :param worker: the worker's name
-    :return: the run's row for usage.csv
+    :return: the run's row for usage.csv: the last attempt's numbers, and the re-asks' count, output and cost
     """
     system = SYSTEM_PROMPT + "\n" + (out / "inputs" / f"{label}.md").read_text(encoding="utf-8")
     message = (out / "inputs" / f"{label}-{worker}.md").read_text(encoding="utf-8")
-    finished = subprocess.run(claude_command(model, system), input=message, capture_output=True, text=True,
-                              cwd=FIXED_EMPTY_FOLDER, timeout=TIMEOUT_SECONDS, check=True)
-    result = json.loads(finished.stdout)
+    result, answer = ask(model, effort, system, message)
+    retries, retry_output, retry_cost = 0, 0, 0.0
+    while answer == [] and thinking_tokens(result) == 0 and retries < EMPTY_RETRIES:
+        retries += 1
+        retry_output += result["usage"]["output_tokens"]
+        retry_cost += result.get("total_cost_usd", 0.0)
+        result, answer = ask(model, effort, system, message)
     usage = result["usage"]
     answers = out / "answers" / run
-    answer = parse_answer(result.get("result", ""))
     if answer is None:
         (answers / f"{label}-{worker}.txt").write_text(result.get("result", ""), encoding="utf-8")
     else:
         (answers / f"{label}-{worker}.json").write_text(json.dumps(answer, indent=1), encoding="utf-8")
     return {"schedule": label, "worker": worker, "model": ",".join(result.get("modelUsage", {})) or model,
-            "input": usage["input_tokens"], "cache_write": usage["cache_creation_input_tokens"],
+            "effort": effort, "input": usage["input_tokens"], "cache_write": usage["cache_creation_input_tokens"],
             "cache_read": usage["cache_read_input_tokens"], "output": usage["output_tokens"],
-            "thinking": usage.get("output_tokens_details", {}).get("thinking_tokens", 0),
+            "thinking": thinking_tokens(result),
             "cost_usd": round(result.get("total_cost_usd", 0.0), 5), "seconds": round(result["duration_ms"] / 1000, 1),
-            "complaints": "malformed" if answer is None else len(answer)}
+            "complaints": "malformed" if answer is None else len(answer),
+            "retries": retries, "retry_output": retry_output, "retry_cost_usd": round(retry_cost, 5)}
 
 
 def run_panel(out: pathlib.Path, run: str, labels: Sequence[str], model: str, sample: int | None, seed: int,
-              dry_run: bool) -> None:
+              dry_run: bool, effort: str | None = None) -> None:
     """
     Run the workers of each schedule, one after another (so that each after the first reads the shared part from the
     cache), appending each one's tokens and cost to answers/<run>/usage.csv
@@ -362,16 +543,18 @@ def run_panel(out: pathlib.Path, run: str, labels: Sequence[str], model: str, sa
     :param model: the model
     :param sample: workers drawn at random per schedule, or None for every worker
     :param seed: the seed of the draw
-    :param dry_run: only print who would run and how much text each would send
+    :param dry_run: only print who would run, at which effort, and how much text each would send
+    :param effort: the reasoning effort for every schedule, or None for each schedule's own (schedule_effort)
     """
     rng = random.Random(seed)
     pairs = [(label, name) for label in labels for name in draw_workers(schedule_workers(out, label), sample, rng)]
+    efforts = {label: effort or schedule_effort(out, label) for label in labels}
     if dry_run:
         for label, name in pairs:
             shared = (out / "inputs" / f"{label}.md").read_text(encoding="utf-8")
             message = (out / "inputs" / f"{label}-{name}.md").read_text(encoding="utf-8")
-            print(f"{label} {name}: system prompt {len(SYSTEM_PROMPT) + 1 + len(shared)} chars, "
-                  f"message {len(message)} chars")
+            print(f"{label} {name}: effort {efforts[label]}, system prompt {len(SYSTEM_PROMPT) + 1 + len(shared)} "
+                  f"chars, message {len(message)} chars")
         print(f"{len(pairs)} workers")
         return
     FIXED_EMPTY_FOLDER.mkdir(exist_ok=True)
@@ -387,7 +570,7 @@ def run_panel(out: pathlib.Path, run: str, labels: Sequence[str], model: str, sa
         if new_file:
             writer.writeheader()
         for label, name in pairs:
-            row = run_one(out, run, model, label, name)
+            row = run_one(out, run, model, efforts[label], label, name)
             writer.writerow(row)
             file.flush()
             print(" ".join(f"{key}={row[key]}" for key in USAGE_FIELDS))
@@ -396,17 +579,24 @@ def run_panel(out: pathlib.Path, run: str, labels: Sequence[str], model: str, sa
 
 def main(arguments: Sequence[str] | None = None) -> None:
     """The command line: write inputs, or run the workers."""
-    parser = argparse.ArgumentParser(description="The worker panel (ADR 0052): a check on the schedule audit.")
+    parser = argparse.ArgumentParser(description="The worker panel (ADR 0052, ADR 0056): a check on the schedule "
+                                                 "audit.")
     commands = parser.add_subparsers(dest="command", required=True)
     write = commands.add_parser("write", help="write each schedule's input files to OUT/inputs/")
     write.add_argument("out", type=pathlib.Path)
     write.add_argument("schedules", nargs="+")
     write.add_argument("--stage", default=DEFAULT_STAGE)
+    write.add_argument("--no-cues", action="store_true",
+                       help="leave out ADR 0056's lookups (partners, the shift before a rest, the worker's own shifts "
+                            "in their profile), for comparison")
     run = commands.add_parser("run", help="run the workers; answers and usage go to OUT/answers/RUN/")
     run.add_argument("out", type=pathlib.Path)
     run.add_argument("run")
     run.add_argument("schedules", nargs="+")
     run.add_argument("--model", default=DEFAULT_MODEL)
+    run.add_argument("--effort", default=None,
+                     help=f"the reasoning effort for every schedule (default: {EFFORT}, or {LONG_SCHEDULE_EFFORT} "
+                          f"for a schedule longer than {LONG_SCHEDULE_HOURS} h with its history)")
     run.add_argument("--sample", type=int, nargs="?", const=SAMPLE_PER_SCHEDULE, default=None,
                      help=f"workers drawn at random per schedule ({SAMPLE_PER_SCHEDULE} if no number is given)")
     run.add_argument("--seed", type=int, default=0)
@@ -414,9 +604,9 @@ def main(arguments: Sequence[str] | None = None) -> None:
     args = parser.parse_args(arguments)
     if args.command == "write":
         for label in args.schedules:
-            print(*write_inputs(args.out, args.stage, label), sep="\n")
+            print(*write_inputs(args.out, args.stage, label, cues=not args.no_cues), sep="\n")
     else:
-        run_panel(args.out, args.run, args.schedules, args.model, args.sample, args.seed, args.dry_run)
+        run_panel(args.out, args.run, args.schedules, args.model, args.sample, args.seed, args.dry_run, args.effort)
 
 
 if __name__ == "__main__":
