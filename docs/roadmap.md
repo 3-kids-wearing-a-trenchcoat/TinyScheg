@@ -16,7 +16,9 @@ In detail: Phases 1–8 complete (Phase 8 on 2026-11-15); the penalty's parts ma
 bounds, complete (2026-11-18); Phase 12, where speed is left on the table, closed by the author (2026-11-19); Phase 13, a reliable audit, started
 (2026-11-19; steps 1 to 4, the decisions, the design, the rebuilt audit and its validation, done; step 4 changed the
 audit's rules in [ADRs 0051](decisions/0051-the-audit-after-reading-cards-by-hand.md) and 0053–0055, with a worker
-panel, [ADR 0052](decisions/0052-a-worker-panel-as-a-check-on-the-audit.md); step 5, the docs, next).
+panel, [ADR 0052](decisions/0052-a-worker-panel-as-a-check-on-the-audit.md); step 5, the panel's instructions
+from the lab, [ADR 0056](decisions/0056-the-worker-panel-states-when-each-complaint-counts.md), next; then step 6,
+the docs).
 
 ## Phase 1: Walking skeleton
 
@@ -682,7 +684,13 @@ answer, the audit asserts only what holds under every reasonable answer.
       grievance on the four seeds has a harmless fix; how the defaults read under the new audit is in
       [tuning](explanation/tuning.md), and the one change it suggests, a rest weight of 0.3, is in [Later](#later).
       The results are in [the audit's validation](explanation/schedule-audit.md#validation-phase-13-step-4)
-- [ ] **5. Docs:** the how-to, the status table, future work
+- [ ] **5. The worker panel's instructions** ([ADR 0056](decisions/0056-the-worker-panel-states-when-each-complaint-counts.md),
+      worked out in the lab 2026-11-22 to 2026-11-29): `tools/worker_panel.py` asks each worker under stated
+      conditions per kind of complaint, adds three facts to its input (who each shift is with, the shift before each
+      rest, the worker's own shifts in their profile; an option writes the input without them), and runs on Haiku at
+      medium effort, high for schedules longer than 48 hours with their history, asking an empty reply with no
+      thinking again once; its tests, and the lab's scripts reading the committed instructions
+- [ ] **6. Docs:** the how-to, the status table, future work
 
 ## Later
 

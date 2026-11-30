@@ -1,7 +1,9 @@
 # 0052. A worker panel: a language model plays each worker, as a check on the audit
 
 **Status:** Accepted (2026-11-21); amended by [ADR 0055](0055-rests-that-could-have-been-longer.md) (rests are shown
-as the time available first, then the whole gap).
+as the time available first, then the whole gap) and
+[ADR 0056](0056-the-worker-panel-states-when-each-complaint-counts.md) (what a worker is asked, three additions to
+what they see, and Haiku as the model).
 
 ## Context
 

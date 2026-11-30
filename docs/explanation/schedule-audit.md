@@ -16,7 +16,7 @@ them. It isn't part of TinyScheg's regular operation.
 > `tools/tune.py` ([reading the audit](tuning.md#reading-the-audit)) and `tools/audit_sample.py` ([sampling](#sampling))
 > read it. Built in [Phase 13](../roadmap.md#phase-13-a-reliable-audit), step 3, and validated in its step 4
 > ([below](#validation-phase-13-step-4)).
-> [Auditing a schedule](../how-to/audit-a-schedule.md) still describes the old report, until Phase 13's step 5.
+> [Auditing a schedule](../how-to/audit-a-schedule.md) still describes the old report, until Phase 13's step 6.
 
 ## Why a separate audit
 

@@ -86,4 +86,4 @@ The docs describe **intended** behaviour. Where existing code doesn't match it, 
 | Command-line interface              | Implemented and tested    |
 | Schedule history                    | Implemented and tested    |
 | Schedule audit (development tool)   | Implemented and tested: rebuilt in Phase 13 (ADRs 0048–0051, 0053–0055) and validated (step 4) |
-| Worker panel (development tool)     | Implemented and tested (ADR 0052): the input files and the command; the model's answers are read by hand |
+| Worker panel (development tool)     | Partially implemented: ADR 0052's input files and command, implemented and tested; ADR 0056's instructions, input additions and Haiku default not yet (Phase 13, step 5); the model's answers are read by hand |
