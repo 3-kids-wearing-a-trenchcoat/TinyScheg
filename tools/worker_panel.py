@@ -12,7 +12,7 @@ cache; the worker's own profile is the message. `write --no-cues` writes the inp
 added (partners, the shift before a rest, the worker's own shifts in their profile), for comparison.
 
 Workers run on Haiku at medium effort, at high effort for a schedule longer than LONG_SCHEDULE_HOURS, its history
-included; an empty reply with no thinking is asked again (ADR 0056).
+included; an empty reply with no thinking is asked again (ADR 0056), one effort level up.
 
 Schedules come from a tuning stage's results (tools/tune.py), named <input>-first (the first period) or <input>-both
 (the second period, with the first as its history).
@@ -53,13 +53,14 @@ EFFORT = "medium"
 LONG_SCHEDULE_EFFORT = "high"
 LONG_SCHEDULE_HOURS = 48  # a schedule longer than this, its history included, runs at LONG_SCHEDULE_EFFORT (ADR 0056)
 EMPTY_RETRIES = 1  # how many times an empty reply with no thinking at all (a non-answer) is asked again (ADR 0056)
+EFFORT_LEVELS = ("low", "medium", "high")  # in rising order: a re-ask goes one level up (the top one stays the same)
 SAMPLE_PER_SCHEDULE = 4  # a routine check (ADR 0052): enough to catch every finding seen 7 times or more in 174 workers
 TIMEOUT_SECONDS = 600
 FIXED_EMPTY_FOLDER = pathlib.Path(tempfile.gettempdir()) / "tinyscheg-worker-panel"
 FIRST, BOTH = "first", "both"
 FACTS_SUFFIX = ".json"  # beside a schedule's input files: what `run` needs to know about it (its length in hours)
 USAGE_FIELDS = ("schedule", "worker", "model", "effort", "input", "cache_write", "cache_read", "output", "thinking",
-                "cost_usd", "seconds", "complaints", "retries", "retry_output", "retry_cost_usd")
+                "cost_usd", "seconds", "complaints", "retries", "retry_output", "retry_cost_usd", "retry_effort")
 # The instructions (ADR 0056): for each kind of complaint, the conditions under which it's worth raising, stated as
 # comparisons with the others; rewording within ADR 0056's principles is an ordinary change
 SYSTEM_PROMPT = """\
@@ -496,27 +497,38 @@ def thinking_tokens(result: dict) -> int:
     return result["usage"].get("output_tokens_details", {}).get("thinking_tokens", 0)
 
 
+def next_effort(effort: str) -> str:
+    """The effort one level above this one in EFFORT_LEVELS (the top level, or one not listed, stays the same)."""
+    if effort not in EFFORT_LEVELS:
+        return effort
+    return EFFORT_LEVELS[min(EFFORT_LEVELS.index(effort) + 1, len(EFFORT_LEVELS) - 1)]
+
+
 def run_one(out: pathlib.Path, run: str, model: str, effort: str, label: str, worker: str) -> dict:
     """
     Run one worker, and save their answer (the raw reply as .txt if it isn't a JSON list). An empty list with no
-    thinking at all is a non-answer, asked again up to EMPTY_RETRIES times; the last attempt's answer is kept
+    thinking at all is a non-answer, asked again up to EMPTY_RETRIES times, each time one effort level up (at medium
+    effort, Haiku answers some light schedules at once with an empty list, which the same effort repeats and a higher
+    one doesn't, 2026-11-30); the last attempt's answer is kept
     :param out: the panel's folder
     :param run: the run's name, its folder under answers/
     :param model: the model, e.g. haiku
     :param effort: the reasoning effort
     :param label: the schedule
     :param worker: the worker's name
-    :return: the run's row for usage.csv: the last attempt's numbers, and the re-asks' count, output and cost
+    :return: the run's row for usage.csv: the last attempt's numbers, and the re-asks' count, output, cost and
+             effort (the last re-ask's)
     """
     system = SYSTEM_PROMPT + "\n" + (out / "inputs" / f"{label}.md").read_text(encoding="utf-8")
     message = (out / "inputs" / f"{label}-{worker}.md").read_text(encoding="utf-8")
     result, answer = ask(model, effort, system, message)
-    retries, retry_output, retry_cost = 0, 0, 0.0
+    retries, retry_output, retry_cost, retry_effort = 0, 0, 0.0, ""
     while answer == [] and thinking_tokens(result) == 0 and retries < EMPTY_RETRIES:
         retries += 1
         retry_output += result["usage"]["output_tokens"]
         retry_cost += result.get("total_cost_usd", 0.0)
-        result, answer = ask(model, effort, system, message)
+        retry_effort = next_effort(retry_effort or effort)
+        result, answer = ask(model, retry_effort, system, message)
     usage = result["usage"]
     answers = out / "answers" / run
     if answer is None:
@@ -529,7 +541,8 @@ def run_one(out: pathlib.Path, run: str, model: str, effort: str, label: str, wo
             "thinking": thinking_tokens(result),
             "cost_usd": round(result.get("total_cost_usd", 0.0), 5), "seconds": round(result["duration_ms"] / 1000, 1),
             "complaints": "malformed" if answer is None else len(answer),
-            "retries": retries, "retry_output": retry_output, "retry_cost_usd": round(retry_cost, 5)}
+            "retries": retries, "retry_output": retry_output, "retry_cost_usd": round(retry_cost, 5),
+            "retry_effort": retry_effort}
 
 
 def run_panel(out: pathlib.Path, run: str, labels: Sequence[str], model: str, sample: int | None, seed: int,

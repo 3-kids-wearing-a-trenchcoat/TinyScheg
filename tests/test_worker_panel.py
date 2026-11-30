@@ -17,9 +17,10 @@ from tinyscheg.model.worker import Worker
 from tinyscheg.timing.daily_window import DailyWindow
 from tinyscheg.timing.datetime_range import DateTimeRange
 import worker_panel
-from worker_panel import (EFFORT, EMPTY_RETRIES, LONG_SCHEDULE_EFFORT, LONG_SCHEDULE_HOURS, SAMPLE_PER_SCHEDULE,
-                          SYSTEM_PROMPT, claude_command, draw_workers, effort_for, input_texts, parse_answer,
-                          partners_text, profile_text, run_panel, schedule_hours, schedule_workers, shared_text)
+from worker_panel import (EFFORT, EFFORT_LEVELS, EMPTY_RETRIES, LONG_SCHEDULE_EFFORT, LONG_SCHEDULE_HOURS,
+                          SAMPLE_PER_SCHEDULE, SYSTEM_PROMPT, claude_command, draw_workers, effort_for, input_texts,
+                          next_effort, parse_answer, partners_text, profile_text, run_panel, schedule_hours,
+                          schedule_workers, shared_text)
 
 START = dt.datetime(2025, 1, 1)
 NAMES = ("Anne", "Bob", "Cy", "Dee")
@@ -244,6 +245,13 @@ def test_each_schedule_runs_at_its_own_effort_unless_one_is_given(tmp_path, caps
         run_panel(tmp_path, "r", ["long-both"], "haiku", 1, 0, dry_run=True)
 
 
+def test_a_re_ask_goes_one_effort_level_up() -> None:
+    assert next_effort("low") == "medium" and next_effort("medium") == "high"
+    assert next_effort(EFFORT_LEVELS[-1]) == EFFORT_LEVELS[-1]  # the top level stays
+    assert next_effort("max") == "max"  # a level not listed stays as given
+    assert next_effort(EFFORT) == LONG_SCHEDULE_EFFORT  # a medium schedule's non-answer is asked again at high
+
+
 def fake_claude(replies: list[tuple[str, int]]):
     """A stand-in for subprocess.run that replies with each (text, thinking tokens) in turn, recording each call."""
     calls = []
@@ -271,11 +279,15 @@ def test_an_empty_reply_with_no_thinking_is_asked_again(tmp_path, monkeypatch, r
     monkeypatch.setattr(worker_panel.subprocess, "run", run)
     monkeypatch.setattr(worker_panel, "FIXED_EMPTY_FOLDER", tmp_path / "empty")
     run_panel(tmp_path, "r", ["s-first"], "haiku", 1, 0, dry_run=False)
-    assert len(calls) == asked and all(c[c.index("--effort") + 1] == EFFORT for c in calls)
+    efforts = [EFFORT]
+    for _ in range(asked - 1):
+        efforts.append(next_effort(efforts[-1]))
+    assert len(calls) == asked and [c[c.index("--effort") + 1] for c in calls] == efforts
     answers = tmp_path / "answers" / "r"
     with open(next(answers.glob("s-first-*.json")), encoding="utf-8") as file:
         assert len(json.load(file)) == kept
     with open(answers / "usage.csv", encoding="utf-8") as file:
         row = next(csv.DictReader(file))
     assert int(row["retries"]) == asked - 1 and row["effort"] == EFFORT
+    assert row["retry_effort"] == (efforts[-1] if asked > 1 else "")
     assert int(row["retry_output"]) == 4 * (asked - 1)
