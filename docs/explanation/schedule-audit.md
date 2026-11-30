@@ -397,6 +397,11 @@ every rule is a sentence about how workers judge.
     [dangling shifts](future-work.md#dangling-shifts));
   * long desk shifts worked alone;
   * now and then, the time of day, against the input's own rule.
+* **The panel since** ([ADR 0056](../decisions/0056-the-worker-panel-states-when-each-complaint-counts.md),
+  2026-11-30): its instructions state when each kind of complaint counts, by comparison with the others, its input
+  adds three lookups, and it runs on Haiku. On the same 15 workers it raised 36 of 36 legitimate complaints with
+  Sonnet, against 21 with the instructions above. It no longer raises kinds of complaint outside its list, such as
+  the one-hour shifts above, and its answers from before aren't comparable with later ones.
 * **How the defaults read under the new audit:** see [tuning](tuning.md).
 
 ## The audit until Phase 13
