@@ -419,20 +419,22 @@ def audit_fields(schedule_input: ScheduleInput, problem: Problem, assignment: tu
 
 def tally_json(tallied: WorkerTally) -> dict[str, Any]:
     """
-    A worker's row of the closing table, for the results file: their counts per kind, in FIX_COUNT_FIELDS order, and
-    their hours per kind of HOURS_KINDS (in all, and with a harmless fix)
+    A worker's row of the closing table, for the results file: their counts per kind, in FIX_COUNT_FIELDS order,
+    their hours per kind of HOURS_KINDS (in all, and those harmless fixes save) and the events their harmless fixes
+    remove per kind (ADR 0057)
     """
     return {"name": tallied.name, **{kind: [tallied.counts[kind][field] for field in FIX_COUNT_FIELDS]
                                      for kind in KIND_ORDER},
             "hours": {kind: round(tallied.hours[kind], 4) for kind in HOURS_KINDS},
             "hours_harmless": {kind: round(tallied.hours_harmless[kind], 4) for kind in HOURS_KINDS},
-            "longer_rest": tallied.longer_rest}
+            "longer_rest": tallied.longer_rest, "removable": tallied.removable}
 
 
 def tallies_from_json(text: str) -> list[WorkerTally]:
     """Every worker's row of the closing table, read back from a results row's by_worker field."""
     return [WorkerTally(entry["name"], {kind: dict(zip(FIX_COUNT_FIELDS, entry[kind])) for kind in KIND_ORDER},
-                        entry["hours"], entry["hours_harmless"], entry.get("longer_rest", False))
+                        entry["hours"], entry["hours_harmless"], entry.get("longer_rest", False),
+                        entry.get("removable", {}))  # rows before ADR 0057 have none
             for entry in json.loads(text)]
 
 

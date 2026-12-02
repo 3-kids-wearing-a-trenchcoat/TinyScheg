@@ -9,9 +9,9 @@ import pathlib
 
 import pytest
 
-from audit import (DISLIKED_PARTNER, EXIT_ILLEGAL, EXIT_SUCCESS, LOAD, MISSING_LIKE, REST, available_hours,
-                   build_context, find_grievances, kind_measures, main, nearby_schedules, report_grievances,
-                   with_history, worker_tallies)
+from audit import (DISLIKED_PARTNER, EXIT_ILLEGAL, EXIT_SUCCESS, FIX_COUNT_FIELDS, KIND_ORDER, LOAD, MISSING_LIKE,
+                   NO_PERSON, REST, WorkerTally, available_hours, build_context, find_grievances, kind_measures, main,
+                   nearby_schedules, report_grievances, with_history, worker_tallies)
 from schedule_checker import hard_constraint_violations
 from tinyscheg.csp.problem import build_problem
 from tinyscheg.csp.search import find_first_schedule
@@ -123,6 +123,30 @@ def test_the_measures_per_kind_follow_the_closing_table() -> None:
     assert measures[REST] == {"harmless": 1, "most": 3, "events": 4, "hours_harmless": 4, "hours_most": 12,
                               "hours": 16, "longer": 0}  # Cy's 8-hour rests are typical, and can't be longer
     assert measures[DISLIKED_PARTNER] == measures[MISSING_LIKE] == {"harmless": 0, "most": 0, "events": 0}
+
+
+def test_a_rest_fix_records_the_hours_short_it_saves() -> None:
+    # The schedule above: Anne's harmless rest fix removes her one rest outside the history, 4 hours short of the
+    # typical 8, so it saves her those 4 hours (ADR 0057); her two rests in the history stay as they were
+    schedule_input = history_input()
+    shifts = generate_shifts(schedule_input.posts, schedule_input.settings.period)
+    context, assignment = with_history(schedule_input, shifts, (0, 1, 2, 0, 1, 2))
+    fix = report_grievances(context, assignment).fixes[(REST, 0, NO_PERSON)].harmless
+    assert fix is not None and fix.removes == 1 and fix.shortfall_saved == pytest.approx(4)
+
+
+def test_the_measures_count_only_the_events_a_harmless_fix_removes() -> None:
+    # ADR 0057: a worker with two short rests (6 hours short in all) whose harmless fix removes one of them and saves
+    # 4 hours, and two missing likes whose fix removes one. The closing table counts both events of each grievance
+    # under its fix; the measures count only what the fixes remove and save
+    counts = {kind: dict.fromkeys(FIX_COUNT_FIELDS, 0) for kind in KIND_ORDER}
+    counts[REST] |= {"events": 2, "harmless": 2}
+    counts[MISSING_LIKE] |= {"events": 2, "harmless": 2}
+    tallied = WorkerTally("Avery", counts, {LOAD: 0.0, REST: 6.0}, {LOAD: 0.0, REST: 4.0},
+                          removable={LOAD: 0, REST: 1, DISLIKED_PARTNER: 0, MISSING_LIKE: 1})
+    measures = kind_measures([tallied])
+    assert (measures[REST]["harmless"], measures[REST]["hours_harmless"], measures[REST]["events"]) == (1, 4, 2)
+    assert (measures[MISSING_LIKE]["harmless"], measures[MISSING_LIKE]["events"]) == (1, 2)
 
 
 @pytest.mark.parametrize("illegal", [False, True])

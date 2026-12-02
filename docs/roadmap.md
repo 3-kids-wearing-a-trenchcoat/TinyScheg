@@ -21,7 +21,8 @@ audit's rules in [ADRs 0051](decisions/0051-the-audit-after-reading-cards-by-han
 panel, [ADR 0052](decisions/0052-a-worker-panel-as-a-check-on-the-audit.md); step 5, the panel's instructions
 from the lab, [ADR 0056](decisions/0056-the-worker-panel-states-when-each-complaint-counts.md), done 2026-11-30;
 step 6, the docs, next); Phase 14, tuning with the audit and a judge, started (2026-12-01; step 1, facts on harder
-inputs, done; step 2, calibrating the rules and the judge, under way).
+inputs, done; step 2, calibrating the rules and the judge, under way: the judge's second version done, and the audit's
+avoidable events counted as those a harmless fix removes, [ADR 0057](decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md)).
 
 ## Phase 1: Walking skeleton
 
@@ -706,9 +707,9 @@ split three ways:
   [worker panel](decisions/0052-a-worker-panel-as-a-check-on-the-audit.md);
 * **values** (which set of problems is worse) belong to the author, written as rules
   ([what "better" means](explanation/tuning.md#what-better-means)), which a **judge**, a language model, applies to
-  pairs of schedules. The judge gets the audit's problem lists, the full schedules and every worker's hours, never the
-  audit's measures or which schedule dominates; each pair is asked both ways round, and a verdict that changes with
-  the order counts as too close to call. Whatever the author corrects becomes a change to the rules or to the judge's
+  pairs of schedules. The judge gets the audit's problem lists, each kind's measures (from its second version, as
+  counts only), the full schedules and every worker's hours, never which schedule dominates; each pair is asked both
+  ways round, and a verdict that changes with the order counts as too close to call. Whatever the author corrects becomes a change to the rules or to the judge's
   instructions, never to the weights directly;
 * **search** (which weights to try next) is mechanical.
 
@@ -737,9 +738,17 @@ folder outside the repository (git-ignored); moving any of it into the program's
     - [x] **Easier pairs to read** (2026-12-02): second periods compared after the same history, the defaults' first
       period, so that only the second period differs; a problem in both schedules shown once; a table of each kind's
       measures, never added across kinds
-    - [ ] **Batch 3:** six pairs of second periods after the same history
-    - [ ] **The judge, version 2:** what calibration taught (the two rules above; only the problems listed count),
-      checked against every verdict agreed so far
+    - [x] **The judge, version 2** (2026-12-02): what calibration taught (the two rules above; only the problems
+      listed count; rule L's clause on resting at the minimum read as being about rest only), and each kind's measures
+      given as a table, counts only, after version 1 miscounted from the lists on two of batch 3's pairs. On qwen3.8,
+      all 26 pairs judged so far: the same verdict both ways round on all 26 (version 1: 23), all 8 verdicts the
+      author accepted, all 8 where one schedule dominates; a third fewer tokens, and 1 answer ran past the limit
+      (version 1: 9). It changed none of version 1's consistent verdicts, only settled its three unsettled ones
+    - [x] **Avoidable events are those a harmless fix removes** (2026-12-02,
+      [ADR 0057](decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md)): found when the judge's table
+      and the problem lists disagreed; the audit had counted every event of a grievance with a harmless fix
+    - [ ] **Batch 3:** six pairs of second periods after the same history, with version 2's verdicts. Not blocking:
+      answered before step 3's first unsupervised run, as its first sample of verdicts reviewed
     - [ ] **The judge's model:** qwen3.8 locally (free, about 4 to 5 minutes a call on 48-hour pairs), Haiku (about
       30 seconds, within the plan's limits), or both
     - [ ] **The confirmed rules written down,** in [tuning](explanation/tuning.md) and an ADR

@@ -17,7 +17,7 @@ import sys
 from collections import Counter
 from collections.abc import Iterable, Iterator, Sequence
 from typing import Any
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from schedule_checker import hard_constraint_violations
 from tinyscheg.model.schedule_input import ScheduleInput
@@ -594,11 +594,13 @@ class Step:
 class NearbyFix:
     """
     A nearby schedule that removes some of a grievance's events with its worker better off: the changes that reach
-    it, how many events it removes, and what it creates (harmless if nothing)
+    it, how many events it removes, what it creates (harmless if nothing) and, for a rest grievance, how many hours
+    short it saves its worker (ADR 0057; 0 for the other kinds)
     """
     steps: tuple[Step, ...]
     removes: int
     creates: tuple[tuple[GrievanceKey, int], ...]
+    shortfall_saved: float = 0.0
 
     @property
     def harmless(self) -> bool:
@@ -807,7 +809,9 @@ def search_fixes(context: AuditContext, assignment: Sequence[int], grievances: G
             removed = before.events[key] - after.events.get(key, 0)
             if key in harmless or removed <= 0 or not better_off(key, before, after):
                 continue
-            fix = NearbyFix(steps, removed, creates)
+            saved = (math.fsum(before.shortfalls[key[1]]) - math.fsum(after.shortfalls[key[1]])
+                     if key[0] == REST else 0.0)  # the history's shortfalls, which no change reaches, cancel out
+            fix = NearbyFix(steps, removed, creates, saved)
             if fix.harmless:
                 harmless[key] = fix
                 transfers[key] = [other for other in transfers[key] if len(other.steps) < len(steps)]
@@ -1186,14 +1190,17 @@ LONGER_REST_MEASURE = "longer"                  # rest's own extra measure (ADR 
 class WorkerTally:
     """
     One worker's row of the closing table (their counts by kind), with their events in hours for each of HOURS_KINDS:
-    in all, and those of a grievance with a harmless fix (leaving out events wholly in the history, as the table does);
-    and whether their shortest rest could have been longer at no one's expense (ADR 0055)
+    in all, and those their harmless fixes save (ADR 0057: a load fix removes the whole excess; a rest fix saves the
+    hours short it saves); whether their shortest rest could have been longer at no one's expense (ADR 0055); and,
+    per kind, the events their harmless fixes remove (ADR 0057: only these count as avoidable in the measures, where
+    the closing table counts all the events of a grievance with a harmless fix)
     """
     name: str
     counts: dict[str, FixCounts]
     hours: dict[str, float]
     hours_harmless: dict[str, float]
     longer_rest: bool = False
+    removable: dict[str, int] = field(default_factory=dict)
 
 
 def has_harmless_fix(report: GrievanceReport, key: GrievanceKey) -> bool:
@@ -1202,11 +1209,26 @@ def has_harmless_fix(report: GrievanceReport, key: GrievanceKey) -> bool:
     return report.max_changes > 0 and found is not None and found.harmless is not None
 
 
+def harmless_fix_of(report: GrievanceReport, key: GrievanceKey) -> NearbyFix | None:
+    """A grievance's harmless fix, if the fix search ran and found one."""
+    return report.fixes[key].harmless if has_harmless_fix(report, key) else None
+
+
+def removable_events(report: GrievanceReport, worker: int) -> dict[str, int]:
+    """Per kind, the events a worker's harmless fixes remove (ADR 0057), adding up a worker's disliked partners."""
+    removable = dict.fromkeys(KIND_ORDER, 0)
+    for key in report.fixes:
+        fix = harmless_fix_of(report, key) if key[1] == worker and key[0] in removable else None  # not the notes'
+        if fix is not None:
+            removable[key[0]] += fix.removes
+    return removable
+
+
 def worker_tallies(context: AuditContext, assignment: Sequence[int], report: GrievanceReport) -> list[WorkerTally]:
     """
     Every worker's row of the closing table, with their load in extra hours (above their share, ADR 0053) and their
     rest events in hours short (how much longer each rest would have to be to reach the typical rest, ADR 0054,
-    added within the one kind)
+    added within the one kind), and what their harmless fixes remove and save (ADR 0057)
     :param context: AuditContext
     :param assignment: the audited schedule, a worker per slot
     :param report: its GrievanceReport
@@ -1219,29 +1241,29 @@ def worker_tallies(context: AuditContext, assignment: Sequence[int], report: Gri
         extra = load.extra_hours if load is not None else 0.0
         rest = report.grievances.rest[worker]
         events = rest.events if rest is not None else ()
-        reachable = [event.shortfall for event in events
-                     if not (in_history(context, event.rest.before) and in_history(context, event.rest.after))]
+        rest_fix = harmless_fix_of(report, (REST, worker, NO_PERSON))
         result.append(WorkerTally(
             name, counts[worker], {LOAD: extra, REST: math.fsum(event.shortfall for event in events)},
             {LOAD: extra if has_harmless_fix(report, (LOAD, worker, NO_PERSON)) else 0.0,
-             REST: math.fsum(reachable) if has_harmless_fix(report, (REST, worker, NO_PERSON)) else 0.0},
-            rest_note(report, worker) is not None))
+             REST: rest_fix.shortfall_saved if rest_fix is not None else 0.0},
+            rest_note(report, worker) is not None, removable_events(report, worker)))
     return result
 
 
 def kind_measures(tallies: Sequence[WorkerTally]) -> dict[str, dict[str, float]]:
     """
-    Each kind's measures, which the tools reading the audit compare: the events with a harmless fix, the most
-    aggrieved worker's events and all events (KIND_MEASURES); for load and rest, the same three in hours too
-    (HOURS_MEASURES, in HOURS_UNITS); for rest, also how many workers' shortest rests could have been longer
-    (LONGER_REST_MEASURE, ADR 0055). Nothing is added across kinds, and the report itself never shows these.
+    Each kind's measures, which the tools reading the audit compare: the events harmless fixes remove (ADR 0057), the
+    most aggrieved worker's events and all events (KIND_MEASURES); for load and rest, the same three in hours too
+    (HOURS_MEASURES, in HOURS_UNITS: the hours harmless fixes save, ADR 0057); for rest, also how many workers'
+    shortest rests could have been longer (LONGER_REST_MEASURE, ADR 0055). Nothing is added across kinds, and the
+    report itself never shows these.
     :param tallies: every worker's WorkerTally
     :return: per kind (in KIND_ORDER), per measure
     """
     result: dict[str, dict[str, float]] = {}
     for kind in KIND_ORDER:
         cells = [tallied.counts[kind] for tallied in tallies]
-        result[kind] = {"harmless": sum(cell["harmless"] for cell in cells),
+        result[kind] = {"harmless": sum(tallied.removable.get(kind, 0) for tallied in tallies),
                         "most": max((cell["events"] for cell in cells), default=0),
                         "events": sum(cell["events"] for cell in cells)}
     for kind in HOURS_KINDS:

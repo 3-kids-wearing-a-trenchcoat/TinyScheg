@@ -94,8 +94,9 @@ matters more is made here, when reading it:
 
 1. **Kinds are never added together.** Load, rest, disliked partners and missing likes are read side by side.
 2. **Within a kind, three measures, in this order** (each a mean over the inputs):
-   1. **The events with a harmless fix:** a nearby schedule was better for someone and worse for nobody, the
-      clearest sign the model chose worse than it could have.
+   1. **The events a harmless fix removes:** a nearby schedule was better for someone and worse for nobody, the
+      clearest sign the model chose worse than it could have. Only the events the fix removes count, not every event
+      of its grievance ([ADR 0057](../decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md)).
    2. **The most aggrieved worker's events:** most aggrieved first, evenness being one input among the others, not
       a rule that overrides them ("evenness first" alone prefers levelling down).
    3. **All events:** not more grievances than necessary.
@@ -103,7 +104,8 @@ matters more is made here, when reading it:
    hour shorter than the typical rest is an event as much as one four hours shorter, so counts say little. Load is
    measured in hours above the worker's share ([ADR 0053](../decisions/0053-load-against-the-workers-own-share.md)),
    its events counted in the worker's own shifts. So for both, the three measures are also taken in hours (adding to the measures of
-   ADR 0048): in all, the most aggrieved worker's, and those with a harmless fix. Hours added within one kind are one
+   ADR 0048): in all, the most aggrieved worker's, and those harmless fixes save (for rest, the difference in the
+   worker's hours short, ADR 0057). Hours added within one kind are one
    unit, not an exchange rate. Rest has one more measure: how many workers' shortest rests, at the typical rest,
    could have been longer at no one's expense ([ADR 0055](../decisions/0055-rests-that-could-have-been-longer.md)),
    the sign that the model left rest on the table where no grievance shows it. Fewer is better, and it counts in

@@ -122,8 +122,8 @@ def disagreements(samples: Sequence[Sample]) -> dict[str, list[Sample]]:
 
 def describe_sample(sample: Sample) -> str:
     """
-    One line per sample: its seed and penalty, and each kind's events (with a harmless fix), for load and rest in hours
-    too (extra hours, hours short)
+    One line per sample: its seed and penalty, and each kind's events (those harmless fixes remove, ADR 0057), for load
+    and rest in hours too (extra hours, hours short)
     """
     kinds = []
     for kind in KIND_ORDER:
@@ -142,18 +142,18 @@ def describe_correlation(penalties: Sequence[float], samples: Sequence[Sample], 
 def report(samples: Sequence[Sample], max_changes: int = DEFAULT_MAX_CHANGES) -> str:
     """
     The sampling report: every sample by penalty, the rank correlation of the penalty with each kind's events (all,
-    and with a harmless fix; for load and rest in hours too), and each kind's disagreements
+    and those harmless fixes remove; for load and rest in hours too), and each kind's disagreements
     :param samples: the samples
     :param max_changes: how far the audit's fix search reached
     :return: the report, as text
     """
     by_penalty = sorted(samples, key=lambda sample: (sample.penalty.total, sample.seed))
     reach = f"fixes searched up to {plural(max_changes, 'change')}" if max_changes > 0 else "fix search off"
-    lines = [f"each kind's events (with a harmless fix); {reach}"] + [describe_sample(sample) for sample in by_penalty]
+    lines = [f"each kind's events (that harmless fixes remove); {reach}"] + [describe_sample(sample) for sample in by_penalty]
     distinct = len({sample.assignment for sample in samples})
     penalties = [sample.penalty.total for sample in samples]
     lines += ["", f"{len(samples)} samples, {distinct} distinct schedules",
-              "rank correlation of the penalty with each kind's events (all / with a harmless fix):"]
+              "rank correlation of the penalty with each kind's events (all / that harmless fixes remove):"]
     for kind in KIND_ORDER:
         line = (f"  {kind}: {describe_correlation(penalties, samples, kind, 'events')} / "
                 f"{describe_correlation(penalties, samples, kind, 'harmless')}")

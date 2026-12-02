@@ -57,7 +57,7 @@ def test_disagreements_are_the_best_by_penalty_still_with_a_harmless_fix_kind_by
 def test_the_report_correlates_the_penalty_with_each_kind_never_adding_kinds() -> None:
     samples = [sample(0, 1.0, {LOAD: 0}), sample(1, 2.0, {LOAD: 1}), sample(2, 3.0, {LOAD: 2, REST: 1})]
     text = report(samples)
-    assert text.startswith("each kind's events (with a harmless fix); fixes searched up to 3 changes\nseed   0:")
+    assert text.startswith("each kind's events (that harmless fixes remove); fixes searched up to 3 changes\nseed   0:")
     assert "  load: 1 / 1" in text and "  disliked partner: n/a (constant) / n/a (constant)" in text
     assert "  rest: 0.87 / 0.87; in h short: n/a (constant) / n/a (constant)" in text
     assert "  load: 1 / 1; in h more: n/a (constant) / n/a (constant)" in text

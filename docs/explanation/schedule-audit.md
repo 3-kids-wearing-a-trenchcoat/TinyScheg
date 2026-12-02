@@ -304,8 +304,11 @@ it creates) and their counts per kind. [`tools/tune.py`](tuning.md) records the 
 per kind:
 * the events;
 * the most aggrieved worker's events;
-* the events with a harmless fix;
-* for load and rest, the same three in hours: extra hours, hours short;
+* the events harmless fixes remove: a fix may remove only some of a grievance's events, as its card says, and only
+  those count ([ADR 0057](../decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md)), while the
+  closing table above counts all of them under the fix;
+* for load and rest, the same three in hours: extra hours, hours short. For the first, the hours harmless fixes save:
+  a load fix removes the whole excess; a rest fix saves the difference in the worker's hours short (ADR 0057);
 * for rest, how many workers' shortest rests could have been longer (the notes).
 
 It also records the liked-pairings total and K.
@@ -327,11 +330,11 @@ independently of `tinyscheg.csp`:
 
 To compare the audit with the internal penalty, the sampler (`tools/audit_sample.py`) makes many legal schedules for
 one input by shuffling the workers' order before the search, then audits and scores each. It lists each schedule,
-best penalty first, with each kind's events and how many have a harmless fix, and reports, per kind (kinds are never
-added together):
+best penalty first, with each kind's events and how many harmless fixes remove, and reports, per kind (kinds are
+never added together):
 
 * the **rank correlation** (Spearman) between the internal penalty and the number of events, and between the
-  penalty and the events with a harmless fix; for load and rest, in hours too (extra hours, hours short);
+  penalty and the events harmless fixes remove; for load and rest, in hours too (extra hours, hours short);
 * **disagreements**: the schedules among the best quarter by internal penalty that still have events of that kind
   with a harmless fix, up to three, the best by penalty first. A harmless fix in the penalty's favourite schedule is a
   direct sign the penalty missed something.
