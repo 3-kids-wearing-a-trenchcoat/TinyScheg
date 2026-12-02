@@ -22,7 +22,8 @@ panel, [ADR 0052](decisions/0052-a-worker-panel-as-a-check-on-the-audit.md); ste
 from the lab, [ADR 0056](decisions/0056-the-worker-panel-states-when-each-complaint-counts.md), done 2026-11-30;
 step 6, the docs, next); Phase 14, tuning with the audit and a judge, started (2026-12-01; step 1, facts on harder
 inputs, done; step 2, calibrating the rules and the judge, under way: the judge's second version done, and the audit's
-avoidable events counted as those a harmless fix removes, [ADR 0057](decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md)).
+avoidable events counted as those a harmless fix removes, [ADR 0057](decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md);
+step 3, tuning without supervision, designed).
 
 ## Phase 1: Walking skeleton
 
@@ -749,26 +750,47 @@ folder outside the repository (git-ignored); moving any of it into the program's
       and the problem lists disagreed; the audit had counted every event of a grievance with a harmless fix
     - [ ] **Batch 3:** six pairs of second periods after the same history, with version 2's verdicts. Not blocking:
       answered before step 3's first unsupervised run, as its first sample of verdicts reviewed
-    - [ ] **The judge's model:** qwen3.8 locally (free, about 4 to 5 minutes a call on 48-hour pairs), Haiku (about
-      30 seconds, within the plan's limits), or both
+    - [x] **The judge's model** (2026-12-02): version 2 on Haiku at high effort, for the time being. On medium (about
+      16 seconds a call) it matched qwen3.8 on 25 of the 26 pairs and flipped on the closest; on high (about 80
+      seconds) it agreed on that one too. qwen3.8, run locally, takes about 1½ to 5 minutes a call
     - [ ] **The confirmed rules written down,** in [tuning](explanation/tuning.md) and an ADR
     - Rule questions to bring up as calibration raises them: the load rule is written in shifts while the audit
       counts hours against each worker's own share; there's no rule across workers; the contradiction on loose inputs;
       whether a rest that "could have been longer" may be lengthened by bringing others down to the typical rest
       ([ADR 0055](decisions/0055-rests-that-could-have-been-longer.md) allows it, and afterwards they are the ones
       whose rests could have been longer)
-- [ ] **3. Tuning without supervision** (designed in outline, nothing built):
-    - which inputs: the [benchmark set](https://github.com/3-kids-wearing-a-trenchcoat/TinyScheg/blob/main/tools/benchmarks/manifest.csv)'s
-      tiers and holdouts rather than one input, with the pairs built from `tools/tune.py`'s runs;
-    - the pairs: the best schedules at candidate settings, and near ones (the best with a few changes). A near
-      schedule the audit rates better doesn't by itself show the penalty is wrong: the audit counts problems past
-      thresholds, while the penalty also counts what stays under them (found on batch 2's fourth pair);
-    - each pair decided by dominance first, then by the judge;
-    - a setting scored by how often its penalty ranks the decided pairs as they were decided; the next settings
-      proposed from that; the panel checking a sample of what the loop produces;
-    - the judge's time sets the pace: a round of 8 settings on 6 inputs is about 115 judge calls;
-    - before its results are trusted: a known change to the weights recovered, the audit with planted mistakes, and a
-      dry run beside the author's own reading
+- [ ] **3. Tuning without supervision** (designed with the author on 2026-12-02, open to revision; nothing built):
+    - **Inputs: a hard tier** in `tools/benchmarks/generate.py`, after the hand-written harder input: 24 hours, then a
+      second 24 hours with the first as its history; a gate around the clock with 2 slots (one needing a role) and a
+      one-slot variation, a daytime desk of 8-hour shifts needing one role, and usually a 3-slot post for part of the
+      day; shifts of 2 to 4 hours besides the desk; 12 to 16 workers, 3 to 5 of them part-time (one or two blocks
+      away of 4 to 12 hours, some running past the period's end); dense likes and dislikes, some one-sided, some
+      empty; loose staffing; kept if each period's best schedule is proven within 10 minutes; 9 inputs, every third
+      held back
+    - **What's compared:** on each input, two settings' best schedules for the first period alone, and for the second
+      period after one fixed history, the defaults' first period, kept for the whole run, so that no decision goes
+      stale when the leader changes
+    - **Each comparison:** the same schedule needs no call; otherwise dominance decides, then the judge, asked both
+      ways round. The same verdict both ways counts; opposite verdicts, or a tie against a schedule, are a flip, too
+      close to call; an answer missing, malformed or cut off is asked again
+    - **The judge:** version 2 on Haiku at high effort, for the time being. On medium effort it flipped on the closest
+      of the 26 pairs judged so far, and on high it gave the same verdict as qwen3.8 on all of them
+    - **The search: challengers against a leader.** The leader starts as the defaults. Each round, each of the five
+      parameters gets one step up and one down (up to 10 challengers), each compared with the leader only, on the 6
+      tuning inputs' 12 comparisons: +1 for each won, -1 for each lost, 0 otherwise. The best challenger with at least
+      2 net wins becomes the leader (its losses by dominance listed); with none, the steps halve, until they fall below
+      a floor. A round is about 120 solves of a few minutes each and at most 120 pairs judged, fewer since identical
+      schedules and dominance need no call
+    - **Before its results are trusted:** the audit tested with planted mistakes, before the first real round; a known
+      change recovered (the loop started from a worse leader, likes share 0.1, climbs back); and the author's gut call
+      on each round's decisions that moved the leader, on the calibration page (batch 3 is the first)
+    - **What it hands over:** a proposed setting with its evidence (each round's leader and challengers, the
+      comparisons that moved the leader, the final leader on the 3 held-back inputs, the decisions the author
+      reviewed), for step 4. New defaults go in only through an ADR
+    - **Where:** the hard tier in `generate.py`, its inputs committed; the loop in the lab first, moved into `tools/`
+      once it has run a real round and the author approves
+    - Kept in reserve: scoring a setting by how often its penalty orders the decided pairs as they were decided, as a
+      cheap filter if there are ever more candidates than can be solved
 - [ ] **4. Supervised fine-tuning:** the author reviews a sample of the verdicts, those that moved the weights most
       first; corrections go into the rules, and only the verdicts that cited a changed rule are asked again; rule
       changes and new defaults recorded as ADRs (the rest weight of 0.3 in [Later](#later) is one candidate)
