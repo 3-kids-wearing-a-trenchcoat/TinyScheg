@@ -10,6 +10,8 @@ When something is deferred, it goes both into [Later](#later) here and into
 **Where it stands:** TinyScheg works end to end. Phases 1–7 built it, from reading the input to writing the best
 schedule, with schedules that follow on from earlier ones; Phases 8–12 made the search faster and checked its defaults
 on longer schedules; Phase 13 makes the development audit reliable, and only its last step, the docs, is left.
+Phase 14 tunes the scoring with the audit and a language-model judge applying the author's rules: the facts are
+checked, and the rules and the judge are being calibrated together.
 
 In detail: Phases 1–8 complete (Phase 8 on 2026-11-15); the penalty's parts made flat after Phase 7 ([ADR 0032](decisions/0032-flat-penalty-parts.md)); PyPy for development runs ([ADR 0033](decisions/0033-pypy-for-development-runs.md)); never back to back ([ADR 0034](decisions/0034-never-back-to-back.md)); Phase 9, parallel search, complete
 (2026-11-15); Phase 10, the defaults on long schedules, complete (2026-11-16); Phase 11, faster search through the
@@ -18,7 +20,8 @@ bounds, complete (2026-11-18); Phase 12, where speed is left on the table, close
 audit's rules in [ADRs 0051](decisions/0051-the-audit-after-reading-cards-by-hand.md) and 0053–0055, with a worker
 panel, [ADR 0052](decisions/0052-a-worker-panel-as-a-check-on-the-audit.md); step 5, the panel's instructions
 from the lab, [ADR 0056](decisions/0056-the-worker-panel-states-when-each-complaint-counts.md), done 2026-11-30;
-step 6, the docs, next).
+step 6, the docs, next); Phase 14, tuning with the audit and a judge, started (2026-12-01; step 1, facts on harder
+inputs, done; step 2, calibrating the rules and the judge, under way).
 
 ## Phase 1: Walking skeleton
 
@@ -692,6 +695,74 @@ answer, the audit asserts only what holds under every reasonable answer.
       thinking again once; its tests, and the lab's scripts reading the committed instructions. The ported tool
       writes the lab's inputs byte for byte, with and without the cues
 - [ ] **6. Docs:** the how-to, the status table, future work
+
+## Phase 14: Tuning with the audit and a judge
+
+The aim (the author's, 2026-12-01): tune the scoring's weights with as little supervision as possible, using the
+audit and language models, so that the author doesn't have to read every input by hand (too much data, too easy to
+miss things). Planned with the author on 2026-12-01: the shape is agreed, the details are still open. The work is
+split three ways:
+* **facts** (what's wrong with a schedule) are found automatically, by the audit, checked by the
+  [worker panel](decisions/0052-a-worker-panel-as-a-check-on-the-audit.md);
+* **values** (which set of problems is worse) belong to the author, written as rules
+  ([what "better" means](explanation/tuning.md#what-better-means)), which a **judge**, a language model, applies to
+  pairs of schedules. The judge gets the audit's problem lists, the full schedules and every worker's hours, never the
+  audit's measures or which schedule dominates; each pair is asked both ways round, and a verdict that changes with
+  the order counts as too close to call. Whatever the author corrects becomes a change to the rules or to the judge's
+  instructions, never to the weights directly;
+* **search** (which weights to try next) is mechanical.
+
+The audit's scope stays as it is (rest, load, likes, dislikes) until a first release. The work so far is in a lab
+folder outside the repository (git-ignored); moving any of it into the program's tools needs the author's approval.
+
+- [x] **1. Facts on harder inputs** (done 2026-12-01): a hand-written harder input (14 workers, 4 of them part-time,
+      three posts with one driver slot, many dislikes), solved at the defaults and at four other settings (likes share
+      0.6 and 0.1, rest share 0.5, shift share 0). The panel found 51 to 105 of each set's 53 to 107 problems on
+      qwen3.8, run locally, and all 65 of the defaults' on Haiku, with no false claims; its one weak spot is counting
+      how a worker compares with most others (counted backwards, or ties at the median). Not built yet: a pass
+      reconciling the panel with the audit, and a test of the audit with planted mistakes (both part of step 3)
+- [ ] **2. The rules and the judge, calibrated together** (started 2026-12-01): on a calibration page, the author gives
+      a gut call on a pair (A, B or can't tell) before the judge's verdict is shown, then reacts to it; each
+      disagreement is sorted as the judge misreading, a rule being wrong, the rules saying nothing, or the author
+      missing something, and turned into a proposed change to the rules or the judge's instructions.
+    - [x] **The judge, version 1** (2026-12-01): the author's rules quoted from [tuning](explanation/tuning.md), a
+      verdict, its strength and reasons, the rules it rests on and anything it flags. On qwen3.8, 16 pairs of the
+      harder input's schedules: the same verdict both ways round on all 16 (one needed a fresh sample, after the first
+      two ran past the context and replayed identically), right on all 4 where one schedule dominates. Haiku agreed on
+      15 of 16; its one slip worked out a load problem the audit doesn't list
+    - [x] **Batches 1 and 2** (2026-12-01 and 2026-12-02, 8 pairs): 5 of the author's 6 gut calls matched the judge;
+      the 6th turned on a point the author had missed; the author accepted all 8 verdicts. Learned: problems that only
+      move between workers equally bothered by them are a tie, while two landing on one worker is worse (confirmed);
+      "load first" is a strong weight, not a hard rule (a leaning)
+    - [x] **Easier pairs to read** (2026-12-02): second periods compared after the same history, the defaults' first
+      period, so that only the second period differs; a problem in both schedules shown once; a table of each kind's
+      measures, never added across kinds
+    - [ ] **Batch 3:** six pairs of second periods after the same history
+    - [ ] **The judge, version 2:** what calibration taught (the two rules above; only the problems listed count),
+      checked against every verdict agreed so far
+    - [ ] **The judge's model:** qwen3.8 locally (free, about 4 to 5 minutes a call on 48-hour pairs), Haiku (about
+      30 seconds, within the plan's limits), or both
+    - [ ] **The confirmed rules written down,** in [tuning](explanation/tuning.md) and an ADR
+    - Rule questions to bring up as calibration raises them: the load rule is written in shifts while the audit
+      counts hours against each worker's own share; there's no rule across workers; the contradiction on loose inputs;
+      whether a rest that "could have been longer" may be lengthened by bringing others down to the typical rest
+      ([ADR 0055](decisions/0055-rests-that-could-have-been-longer.md) allows it, and afterwards they are the ones
+      whose rests could have been longer)
+- [ ] **3. Tuning without supervision** (designed in outline, nothing built):
+    - which inputs: the [benchmark set](https://github.com/3-kids-wearing-a-trenchcoat/TinyScheg/blob/main/tools/benchmarks/manifest.csv)'s
+      tiers and holdouts rather than one input, with the pairs built from `tools/tune.py`'s runs;
+    - the pairs: the best schedules at candidate settings, and near ones (the best with a few changes). A near
+      schedule the audit rates better doesn't by itself show the penalty is wrong: the audit counts problems past
+      thresholds, while the penalty also counts what stays under them (found on batch 2's fourth pair);
+    - each pair decided by dominance first, then by the judge;
+    - a setting scored by how often its penalty ranks the decided pairs as they were decided; the next settings
+      proposed from that; the panel checking a sample of what the loop produces;
+    - the judge's time sets the pace: a round of 8 settings on 6 inputs is about 115 judge calls;
+    - before its results are trusted: a known change to the weights recovered, the audit with planted mistakes, and a
+      dry run beside the author's own reading
+- [ ] **4. Supervised fine-tuning:** the author reviews a sample of the verdicts, those that moved the weights most
+      first; corrections go into the rules, and only the verdicts that cited a changed rule are asked again; rule
+      changes and new defaults recorded as ADRs (the rest weight of 0.3 in [Later](#later) is one candidate)
 
 ## Later
 
