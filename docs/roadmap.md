@@ -722,7 +722,8 @@ folder outside the repository (git-ignored); moving any of it into the program's
       0.6 and 0.1, rest share 0.5, shift share 0). The panel found 51 to 105 of each set's 53 to 107 problems on
       qwen3.8, run locally, and all 65 of the defaults' on Haiku, with no false claims; its one weak spot is counting
       how a worker compares with most others (counted backwards, or ties at the median). Not built yet: a pass
-      reconciling the panel with the audit, and a test of the audit with planted mistakes (both part of step 3)
+      reconciling the panel with the audit, and a test of the audit with planted mistakes (both part of step 3, before
+      its first real round)
 - [ ] **2. The rules and the judge, calibrated together** (started 2026-12-01): on a calibration page, the author gives
       a gut call on a pair (A, B or can't tell) before the judge's verdict is shown, then reacts to it; each
       disagreement is sorted as the judge misreading, a rule being wrong, the rules saying nothing, or the author
@@ -750,9 +751,10 @@ folder outside the repository (git-ignored); moving any of it into the program's
       and the problem lists disagreed; the audit had counted every event of a grievance with a harmless fix
     - [ ] **Batch 3:** six pairs of second periods after the same history, with version 2's verdicts. Not blocking:
       answered before step 3's first unsupervised run, as its first sample of verdicts reviewed
-    - [x] **The judge's model** (2026-12-02): version 2 on Haiku at high effort, for the time being. On medium (about
-      16 seconds a call) it matched qwen3.8 on 25 of the 26 pairs and flipped on the closest; on high (about 80
-      seconds) it agreed on that one too. qwen3.8, run locally, takes about 1½ to 5 minutes a call
+    - [x] **The judge's model** (2026-12-02, changed 2026-12-03): version 2 on qwen3.8, run locally, by default, and
+      on Haiku at high effort when the desktop it runs on is needed or time is short. Haiku on medium (about 16 seconds
+      a call) matched qwen3.8 on 25 of the 26 pairs and flipped on the closest; on high (about 80 seconds) it agreed on
+      that one too. qwen3.8 takes about 1½ to 5 minutes a call, 2½ on average
     - [ ] **The confirmed rules written down,** in [tuning](explanation/tuning.md) and an ADR
     - Rule questions to bring up as calibration raises them: the load rule is written in shifts while the audit
       counts hours against each worker's own share; there's no rule across workers; the contradiction on loose inputs;
@@ -773,24 +775,29 @@ folder outside the repository (git-ignored); moving any of it into the program's
     - **Each comparison:** the same schedule needs no call; otherwise dominance decides, then the judge, asked both
       ways round. The same verdict both ways counts; opposite verdicts, or a tie against a schedule, are a flip, too
       close to call; an answer missing, malformed or cut off is asked again
-    - **The judge:** version 2 on Haiku at high effort, for the time being. On medium effort it flipped on the closest
-      of the 26 pairs judged so far, and on high it gave the same verdict as qwen3.8 on all of them
+    - **The judge:** version 2 on qwen3.8 by default, or on Haiku at high effort (they gave the same verdicts on all
+      26 pairs judged so far). One judge for a whole round, so that its challengers are compared alike; the loop saves
+      each verdict as it comes, can pause between pairs and resume, and records which judge gave each
     - **The search: challengers against a leader.** The leader starts as the defaults. Each round, each of the five
       parameters gets one step up and one down (up to 10 challengers), each compared with the leader only, on the 6
       tuning inputs' 12 comparisons: +1 for each won, -1 for each lost, 0 otherwise. The best challenger with at least
       2 net wins becomes the leader (its losses by dominance listed); with none, the steps halve, until they fall below
       a floor. A round is about 120 solves of a few minutes each and at most 120 pairs judged, fewer since identical
-      schedules and dominance need no call
-    - **Before its results are trusted:** the audit tested with planted mistakes, before the first real round; a known
-      change recovered (the loop started from a worse leader, likes share 0.1, climbs back); and the author's gut call
-      on each round's decisions that moved the leader, on the calibration page (batch 3 is the first)
+      schedules and dominance need no call: up to about 10 hours of judging on qwen3.8, about 5 on Haiku
+    - **Before its results are trusted:** before the first real round, the audit tested with planted mistakes (known
+      edits to schedules TinyScheg solved, each changing the audit's report as it should), and the worker panel run
+      once on the hard tier's inputs at the defaults, reconciled with the audit (once per new tier, not each round);
+      a known change recovered (the loop started from a worse leader, likes share 0.1, climbs back); and the author's
+      gut call on each round's decisions that moved the leader, on the calibration page (batch 3 is the first)
     - **What it hands over:** a proposed setting with its evidence (each round's leader and challengers, the
       comparisons that moved the leader, the final leader on the 3 held-back inputs, the decisions the author
       reviewed), for step 4. New defaults go in only through an ADR
     - **Where:** the hard tier in `generate.py`, its inputs committed; the loop in the lab first, moved into `tools/`
       once it has run a real round and the author approves
     - Kept in reserve: scoring a setting by how often its penalty orders the decided pairs as they were decided, as a
-      cheap filter if there are ever more candidates than can be solved
+      cheap filter if there are ever more candidates than can be solved, with near schedules (the best with a few
+      changes) as more pairs. A near schedule the audit rates better doesn't by itself show the penalty is wrong: the
+      penalty also counts what stays under the audit's thresholds (batch 2's fourth pair)
 - [ ] **4. Supervised fine-tuning:** the author reviews a sample of the verdicts, those that moved the weights most
       first; corrections go into the rules, and only the verdicts that cited a changed rule are asked again; rule
       changes and new defaults recorded as ADRs (the rest weight of 0.3 in [Later](#later) is one candidate)
