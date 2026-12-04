@@ -3,6 +3,7 @@ import copy
 import csv
 import dataclasses
 import datetime as dt
+import functools
 import pathlib
 import statistics
 import sys
@@ -87,6 +88,82 @@ def test_a_tier_keeps_the_same_inputs_for_any_number_of_jobs(tmp_path: pathlib.P
     assert processes_used == {4}  # the pool's searches ran in other processes, out of this set's reach
     assert sum(1 for row in results[1] if row["name"]) == tier.count
     assert sorted(path.name for path in (tmp_path / "3").iterdir()) == ["test_01.yml", "test_02.yml", "test_03.yml"]
+
+
+HARD_SEEDS = range(5000, 5006)
+
+
+@functools.cache
+def hard_inputs() -> tuple[tuple[dict, dict], ...]:
+    """A few of the hard tier's inputs (the seeds with a legal schedule), generated once for the tests using them."""
+    return tuple(generated for seed in HARD_SEEDS if (generated := generate.generate_hard(seed)) is not None)
+
+
+def test_hard_inputs_follow_the_tiers_layout() -> None:
+    assert len(hard_inputs()) >= 2
+    away_hours = generate.HARD_AWAY_HOURS
+    least_away = min(count * shortest for count, (shortest, _) in away_hours.items())
+    most_away = max(count * longest for count, (_, longest) in away_hours.items())
+    for document, knobs in hard_inputs():
+        generate.check_requirements(document)
+        workers = document["workers"]
+        names = {worker["name"] for worker in workers}
+        assert generate.HARD_WORKERS[0] <= len(workers) <= generate.HARD_WORKERS[1]
+        part_timers = [worker for worker in workers if "unavailable" in worker]
+        assert generate.HARD_PART_TIMERS[0] <= len(part_timers) == knobs["part_timers"] <= generate.HARD_PART_TIMERS[1]
+        for worker in part_timers:
+            blocks = [(dt.datetime.fromisoformat(start), dt.datetime.fromisoformat(end))
+                      for start, end in worker["unavailable"]]
+            assert least_away <= sum((end - start for start, end in blocks), dt.timedelta()) / dt.timedelta(hours=1) \
+                <= most_away
+            day = dt.timedelta(hours=generate.HARD_HOURS)
+            repeated = sorted(blocks + [(start + day, end + day) for start, end in blocks])  # as in the next period
+            assert all(end < later for (_, end), (later, _) in zip(repeated, repeated[1:]))
+        for worker in workers:
+            assert set(worker["likes"]) | set(worker["dislikes"]) <= names - {worker["name"]}
+            assert not set(worker["likes"]) & set(worker["dislikes"])
+        gate, desk, *yard = document["posts"]
+        role = next(role for role in gate["roles"] if role != "any")
+        single = gate["variations"][0]
+        assert gate["roles"] == {role: 1, "any": 1} and single["roles"] == {role: 1}
+        assert desk["length"] == generate.HARD_DESK_LENGTH and sum(desk["roles"].values()) == 1
+        assert knobs["yard"] == bool(yard) and all(post["roles"] == {"any": generate.HARD_YARD_SLOTS} for post in yard)
+        lengths = {"gate": {gate["length"], single["length"]}, "desk": {desk["length"]},
+                   "yard": {post["length"] for post in yard}}
+        for shift in build_problem(parse_input(document)).shifts:  # none cut short at the edge of a post's window
+            assert (shift.time.end - shift.time.start) / dt.timedelta(hours=1) in lengths[shift.post.name]
+
+
+def test_hard_generation_is_deterministic() -> None:
+    document, knobs = hard_inputs()[0]
+    assert generate.generate_hard(knobs["seed"]) == (document, knobs)
+
+
+def test_both_periods_are_solved_as_the_tuning_runner_continues_them() -> None:
+    generated = next(generate.generate(seed, HOURS) for seed in SEEDS if generate.generate(seed, HOURS))
+    assert generated is not None
+    first, second, failure = generate.solve_periods(generated[0], 60.0)
+    assert first is not None and second is not None and failure == ""
+    schedule_input = parse_input(generated[0])
+    *_, first_result = tune._solve(schedule_input)
+    assert first_result is not None and first_result.assignment is not None and first_result.penalty is not None
+    *_, second_result = tune._solve(tune.next_period(schedule_input, first_result.assignment))
+    assert second_result is not None and second_result.penalty is not None
+    assert (first[1], second[1]) == (first_result.penalty.total, second_result.penalty.total)
+
+
+def test_a_hard_input_whose_second_period_isnt_solved_is_skipped_with_the_reason(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    generated = hard_inputs()[0]
+    results = iter([((0,), (1.0, 0.5, 10, 2)), (None, None)])  # the first period solved, the second with no schedule
+    monkeypatch.setattr(generate, "_best_schedule", lambda schedule_input, processes: next(results))
+    monkeypatch.setattr(generate, "next_period_input", lambda *arguments: None)
+    first, second, failure = generate.solve_periods(generated[0], 60.0)
+    assert (first, second, failure) == ((1.0, 0.5, 10, 2), None, "no legal schedule after the first")
+    rows: list[dict] = []
+    candidate = generate.Candidate(generated[1]["seed"], generate.HARD_HOURS, generated, first, second, failure)
+    assert generate._record(generate.TIERS["hard"], candidate, 0, rows) == 0
+    assert rows[0]["skipped"] == "second period: no legal schedule after the first" and not rows[0]["name"]
 
 
 def test_writing_a_tier_replaces_only_its_own_manifest_rows(tmp_path: pathlib.Path,

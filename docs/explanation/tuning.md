@@ -189,10 +189,24 @@ the longer tiers are staffed more generously:
 | Staffing | start at 6 workers and add workers until a legal schedule exists (at most 12), then add 1 or 2 more | the same, then add 2–5 more (loose), or none for one input in five (tight) |
 | Minimum rest | 6 hours | same |
 
+The **hard tier** (Phase 14's step 3, 2026-12-04) has a layout of its own, after the hand-written harder input of the
+phase's first step. An input is one day from 00:00, which `tools/tune.py` continues for a second day with the first as
+its history:
+* **Posts:** a gate around the clock with 2 slots, one needing a role, except for a daytime stretch of 6 to 9 hours
+  with a single slot needing that role, in shifts of 2, 3 or 4 hours, drawn so that each part of the day divides
+  evenly and no shift is cut short; a desk needing one role, in 8-hour shifts, 07:00–23:00 or 08:00–16:00; and, four
+  times in five, a yard of 3 slots of anyone, in 4-hour shifts over 8 hours of the day.
+* **Workers:** 12 to 16, each role held by about half of them; 3 to 5 of them part-time, away 4 to 12 hours in all, in
+  one block or two, some running past the period's end (repeated a day later in the second period). About one or two
+  likes and one or two dislikes each, some one-sided, some lists empty.
+* **Staffing:** a seed with no legal schedule is skipped rather than given more workers, so that the inputs stay
+  loose.
+
 An input is kept only if branch and bound finds its best schedule within the tier's time limit (5 minutes for the
-sweep tier, 10 for the confirm tier, 2 hours for the multiday tier). Candidates are tried in parallel but taken in seed
+sweep tier, 10 for the confirm tier, 2 hours for the multiday tier, and 10 for each period of the hard tier, the
+second after the first). Candidates are tried in parallel but taken in seed
 order, so the inputs kept don't depend on how many are tried at once; a solve may run slightly slower when the machine
-is busy, though. The multiday tier's inputs are too long to search many at once, each in one process, so its
+is busy, though. The multiday and hard tiers' inputs are too long to search many at once, each in one process, so their
 candidates are tried one at a time instead, each search in parallel processes
 ([ADR 0041](../decisions/0041-parallel-search-with-the-sequential-result.md)), one per physical core
 ([ADR 0043](../decisions/0043-one-process-per-physical-core.md)). This quietly drops the loosest inputs, which take longest to search; the manifest
