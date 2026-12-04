@@ -11,7 +11,7 @@ When something is deferred, it goes both into [Later](#later) here and into
 schedule, with schedules that follow on from earlier ones; Phases 8–12 made the search faster and checked its defaults
 on longer schedules; Phase 13 makes the development audit reliable, and only its last step, the docs, is left.
 Phase 14 tunes the scoring with the audit and a language-model judge applying the author's rules: the facts are
-checked, and the rules and the judge are being calibrated together.
+checked, the rules and the judge calibrated far enough to start, and tuning itself is next.
 
 In detail: Phases 1–8 complete (Phase 8 on 2026-11-15); the penalty's parts made flat after Phase 7 ([ADR 0032](decisions/0032-flat-penalty-parts.md)); PyPy for development runs ([ADR 0033](decisions/0033-pypy-for-development-runs.md)); never back to back ([ADR 0034](decisions/0034-never-back-to-back.md)); Phase 9, parallel search, complete
 (2026-11-15); Phase 10, the defaults on long schedules, complete (2026-11-16); Phase 11, faster search through the
@@ -21,10 +21,11 @@ audit's rules in [ADRs 0051](decisions/0051-the-audit-after-reading-cards-by-han
 panel, [ADR 0052](decisions/0052-a-worker-panel-as-a-check-on-the-audit.md); step 5, the panel's instructions
 from the lab, [ADR 0056](decisions/0056-the-worker-panel-states-when-each-complaint-counts.md), done 2026-11-30;
 step 6, the docs, next); Phase 14, tuning with the audit and a judge, started (2026-12-01; step 1, facts on harder
-inputs, done; step 2, calibrating the rules and the judge, under way: the judge's second version done, and the audit's
-avoidable events counted as those a harmless fix removes, [ADR 0057](decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md),
-and two schedules compared against the typical rest they share, [ADR 0058](decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md);
-step 3, tuning without supervision, designed).
+inputs, done; step 2, calibrating the rules and the judge, far enough to start: the judge's fifth version, the author's
+calls on batches 1 to 4 (some tentative), the audit's avoidable events counted as those a harmless fix removes,
+[ADR 0057](decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md), and two schedules compared against the
+typical rest they share, [ADR 0058](decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md);
+step 3, tuning without supervision, designed and next, in the lean order of 2026-12-04, the hard tier first).
 
 ## Phase 1: Walking skeleton
 
@@ -723,7 +724,7 @@ folder outside the repository (git-ignored); moving any of it into the program's
       0.6 and 0.1, rest share 0.5, shift share 0). The panel found 51 to 105 of each set's 53 to 107 problems on
       qwen3.8, run locally, and all 65 of the defaults' on Haiku, with no false claims; its one weak spot is counting
       how a worker compares with most others (counted backwards, or ties at the median). Not built yet: a pass
-      reconciling the panel with the audit (part of step 3, before its first real round). The test of the audit with
+      reconciling the panel with the audit (part of step 3, after its first real round since 2026-12-04). The test of the audit with
       planted mistakes was built in the lab on 2026-12-04: about 980 small edits of five kinds to the harder input's
       15 solved schedules, each checked against what the edit must change and against a second count of the facts. It
       found the fix search changing the history to resolve a clash (fixed), and 43 of 151 damaged schedules not
@@ -757,19 +758,54 @@ folder outside the repository (git-ignored); moving any of it into the program's
     - [x] **Avoidable events are those a harmless fix removes** (2026-12-02,
       [ADR 0057](decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md)): found when the judge's table
       and the problem lists disagreed; the audit had counted every event of a grievance with a harmless fix
-    - [ ] **Batch 3:** six pairs of second periods after the same history, with version 2's verdicts. Not blocking:
-      answered before step 3's first unsupervised run, as its first sample of verdicts reviewed
-    - [x] **The judge's model** (2026-12-02, changed 2026-12-03): version 2 on qwen3.8, run locally, by default, and
-      on Haiku at high effort when the desktop it runs on is needed or time is short. Haiku on medium (about 16 seconds
+    - [x] **Batch 3** (answered 2026-12-03): six pairs of second periods after the same history, with version 2's
+      verdicts. Three rules came of it: V, an avoidable problem is worse than the same problem when it can't be
+      helped, but doesn't decide alone; W, a small load excess can be close against, or lose to, a much worse rest
+      for the most aggrieved worker; and P, on disliked partners
+    - [x] **The judge's model** (2026-12-02, changed 2026-12-03): qwen3.8, run locally, by default, and Haiku at high
+      effort when the desktop it runs on is needed or time is short. With version 2, Haiku on medium (about 16 seconds
       a call) matched qwen3.8 on 25 of the 26 pairs and flipped on the closest; on high (about 80 seconds) it agreed on
       that one too. qwen3.8 takes about 1½ to 5 minutes a call, 2½ on average
-    - [ ] **The confirmed rules written down,** in [tuning](explanation/tuning.md) and an ADR
+    - [x] **The judge, versions 3 to 5** (2026-12-03 and 2026-12-04): rules V, W and P added (version 3); a dislike
+      with no harmless fix may still be avoidable at some cost (version 4); P rewritten as an order with no exchange
+      rate, after the author's "a dislike is heavier than a like" (version 5): a dislike settles a comparison that's
+      otherwise about even and adds to the problems it comes with, but on its own gives way to a clearly worse rest
+      for a worker or to a load excess, and is milder in a shift with other partners. Version 5 also gets each
+      dislike's crew size and the typical rest the pair shares (ADR 0058). It matched 11 of the author's 12 calls
+      that can be scored, on qwen3.8 and on Haiku alike, missing the same one, which the author called very close
+      (version 4: 10 and 12)
+    - [x] **Batch 4** (answered 2026-12-04): three pairs asked again and one new. With one call from batch 2, the
+      author's calls on three settings' schedules of both periods went round in a cycle (the defaults over rest share
+      0.5, rest share 0.5 over likes share 0.6, likes share 0.6 over the defaults). The author settled it for W as
+      written: a 3.8-hour load excess is worth cutting the most aggrieved worker's 15 hours short to 8. And kept P
+      as it is, counting as close the weak call it goes against. Both are tentative, and may change with tuning's
+      results
+    - [ ] **Batch 5:** the two pairs comparing the first period at shift share 0 with another setting, asked again on
+      the lists of ADR 0058, since the author's calls on them were made before it (uploaded 2026-12-04). Not blocking
+    - [ ] **The judge, version 6** (approved by the author for later, 2026-12-04): the dislike's exchange rate taken
+      out of the text of rules R and T ("a dislike worth about one short rest"), where version 5 only says that P
+      replaces them; Haiku still used the rate in 4 answers. Not blocking
+    - [ ] **The confirmed rules written down,** in [tuning](explanation/tuning.md) and an ADR: after step 3's first
+      real round (the author's lean order, 2026-12-04), so that tuning's results can show which rules matter; until
+      then the rules are leanings, kept in the judge's prompt (version 5)
     - Rule questions to bring up as calibration raises them: the load rule is written in shifts while the audit
       counts hours against each worker's own share; there's no rule across workers; the contradiction on loose inputs;
       whether a rest that "could have been longer" may be lengthened by bringing others down to the typical rest
       ([ADR 0055](decisions/0055-rests-that-could-have-been-longer.md) allows it, and afterwards they are the ones
       whose rests could have been longer)
-- [ ] **3. Tuning without supervision** (designed with the author on 2026-12-02, open to revision; nothing built):
+- [ ] **3. Tuning without supervision** (designed with the author on 2026-12-02, open to revision; nothing built).
+      Built in the lean order the author chose on 2026-12-04, to reach a first result sooner; what it moves after the
+      first real round is listed here in its new place, and in [Later](#later):
+    - [ ] **The hard tier** in `generate.py` (next)
+    - [ ] **The test with planted mistakes, run on the hard tier,** alongside
+    - [ ] **The loop,** in the lab
+    - [ ] **A first round from a worse leader,** likes share 0.1, as the loop's test: it should climb back
+    - [ ] **The first real round,** from the defaults, with the author's gut call on its decisions that moved the
+      leader
+    - [ ] **After the first real round:** the worker panel once on the hard tier's inputs at the defaults, with the
+      pass reconciling it with the audit (moved from before the first real round), and the rules written down
+      (step 2)
+    - [ ] **More rounds,** then the loop moved into `tools/` once the author approves
     - **Inputs: a hard tier** in `tools/benchmarks/generate.py`, after the hand-written harder input: 24 hours, then a
       second 24 hours with the first as its history; a gate around the clock with 2 slots (one needing a role) and a
       one-slot variation, a daytime desk of 8-hour shifts needing one role, and usually a 3-slot post for part of the
@@ -783,9 +819,10 @@ folder outside the repository (git-ignored); moving any of it into the program's
     - **Each comparison:** the same schedule needs no call; otherwise dominance decides, then the judge, asked both
       ways round. The same verdict both ways counts; opposite verdicts, or a tie against a schedule, are a flip, too
       close to call; an answer missing, malformed or cut off is asked again
-    - **The judge:** version 2 on qwen3.8 by default, or on Haiku at high effort (they gave the same verdicts on all
-      26 pairs judged so far). One judge for a whole round, so that its challengers are compared alike; the loop saves
-      each verdict as it comes, can pause between pairs and resume, and records which judge gave each
+    - **The judge:** version 5 on qwen3.8 by default, or on Haiku at high effort (each matched 11 of the author's 12
+      calls that can be scored; Haiku's estimate of its usage, set for medium effort, recalibrated for high first).
+      One judge for a whole round, so that its challengers are compared alike; the loop saves each verdict as it
+      comes, can pause between pairs and resume, and records which judge gave each
     - **The search: challengers against a leader.** The leader starts as the defaults. Each round, each of the five
       parameters gets one step up and one down (up to 10 challengers), each compared with the leader only, on the 6
       tuning inputs' 12 comparisons: +1 for each won, -1 for each lost, 0 otherwise. The best challenger with at least
@@ -793,10 +830,11 @@ folder outside the repository (git-ignored); moving any of it into the program's
       a floor. A round is about 120 solves of a few minutes each and at most 120 pairs judged, fewer since identical
       schedules and dominance need no call: up to about 10 hours of judging on qwen3.8, about 5 on Haiku
     - **Before its results are trusted:** before the first real round, the audit tested with planted mistakes (known
-      edits to schedules TinyScheg solved, each changing the audit's report as it should), and the worker panel run
-      once on the hard tier's inputs at the defaults, reconciled with the audit (once per new tier, not each round);
-      a known change recovered (the loop started from a worse leader, likes share 0.1, climbs back); and the author's
-      gut call on each round's decisions that moved the leader, on the calibration page (batch 3 is the first)
+      edits to schedules TinyScheg solved, each changing the audit's report as it should), and a known change
+      recovered (the loop started from a worse leader, likes share 0.1, climbs back); after it (moved there by the
+      lean order, 2026-12-04), the worker panel run once on the hard tier's inputs at the defaults, reconciled with
+      the audit (once per new tier, not each round); and the author's gut call on each round's decisions that moved
+      the leader, on the calibration page (batch 3 is the first)
     - **What it hands over:** a proposed setting with its evidence (each round's leader and challengers, the
       comparisons that moved the leader, the final leader on the 3 held-back inputs, the decisions the author
       reviewed), for step 4. New defaults go in only through an ADR
@@ -873,6 +911,11 @@ Not scheduled; see [Future work](explanation/future-work.md) for each.
       2026-11-21)
 - [ ] Tuning: `tools/tune.py report` comparing settings against a typical rest their schedules share, as pairs are
       compared since ADR 0058 (deferred by the author, 2026-12-04)
+- [ ] Tuning: what Phase 14's lean order (2026-12-04) moved after step 3's first real round, scheduled there and
+      listed here so it isn't lost: the worker panel on the hard tier at the defaults, with the pass reconciling it
+      with the audit; the author's rules written into [tuning](explanation/tuning.md) and an ADR. Also for later, not
+      blocking: the judge's version 6, the dislike's exchange rate taken out of rules R and T, and batch 5's answers
+      ([future work](explanation/future-work.md#phase-14s-lean-order-what-comes-after-the-first-real-round))
 - [ ] Input: symmetric preferences, one relation per pair of workers (liked, disliked or neither), leaving it to
       whoever writes the input to decide how to read one-sided feelings; floated by the author while reading cards
       (2026-11-20). The audit meanwhile lets a dislike cancel the like it meets (ADR 0051)

@@ -748,6 +748,27 @@ comparisons are of pairs and don't go through it, so the author deferred it. Two
 * **One typical rest per pair of settings, per input:** what ADR 0058 does for a pair, but the audits grow with the
   square of the number of settings, and a schedule's measures differ in each pair.
 
+## Phase 14's lean order: what comes after the first real round
+
+> [!WARNING]
+> **Not yet done.** Moved after Phase 14's first real round of tuning on 2026-12-04.
+
+To reach a first tuning result sooner, the author chose a lean order for Phase 14's step 3 (2026-12-04): the hard
+tier, the test with planted mistakes run on it, the loop, a first round from a worse leader as the loop's test, then a
+real round. Two things planned before the first real round now come after it, and two more wait without blocking:
+* **The worker panel on the hard tier,** run once at the defaults, with a pass reconciling it with the audit (neither
+  built yet). It checks the audit's facts on the new inputs
+  ([ADR 0052](../decisions/0052-a-worker-panel-as-a-check-on-the-audit.md)). The audit has held up on the hand-written
+  harder input, under the panel (no false claims) and the test with planted mistakes, so the first round goes ahead
+  without it; the panel then checks the facts the rounds were decided on.
+* **The author's rules written down,** in [what "better" means](tuning.md#what-better-means) and an ADR. Calibration
+  added rules (V, W and P) and settled some questions only tentatively: a cycle among three of the author's calls,
+  settled for W as written, and P kept against one weak call. Written down after a real round, tuning's results can
+  show which rules matter. Until then they're leanings, kept in the judge's prompt (version 5, in the lab).
+* **The judge's version 6** (not blocking): the dislike's exchange rate taken out of the text of rules R and T, which
+  version 5 only overrides by saying that P replaces them.
+* **Batch 5's answers** (not blocking): two pairs asked again on the calibration page, on the lists of ADR 0058.
+
 ## Tuning on longer schedules
 
 > [!NOTE]
