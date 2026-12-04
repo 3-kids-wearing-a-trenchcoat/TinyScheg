@@ -731,6 +731,23 @@ second periods, and in `s4-check` where the defaults were chosen, no setting dom
 is for tuning to settle, with the author's rules for likes and short rests
 ([reading the audit](tuning.md#reading-the-audit)) deciding between settings neither of which dominates.
 
+## A shared typical rest in the tuning report
+
+> [!WARNING]
+> **Not yet implemented.** Deferred 2026-12-04.
+
+Two schedules of one input are compared against the typical rest they share
+([ADR 0058](../decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md)), so that neither looks
+better at rest only because its shorter rests lowered its own typical rest. `tools/tune.py report` doesn't do so yet:
+it audits each schedule once, against its own typical rest, and compares settings by those audits
+([reading the audit](tuning.md#reading-the-audit)), so its dominance can still be fooled that way. Phase 14's
+comparisons are of pairs and don't go through it, so the author deferred it. Two ways to do it:
+* **One typical rest per input, over all the stage's schedules of it** (the leaning): one more audit per schedule, and
+  every setting is compared on the same yardstick, so dominance stays consistent across three or more settings. But
+  adding a setting to a stage changes every setting's measures on its inputs.
+* **One typical rest per pair of settings, per input:** what ADR 0058 does for a pair, but the audits grow with the
+  square of the number of settings, and a schedule's measures differ in each pair.
+
 ## Tuning on longer schedules
 
 > [!NOTE]

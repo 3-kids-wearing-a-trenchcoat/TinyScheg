@@ -871,6 +871,8 @@ Not scheduled; see [Future work](explanation/future-work.md) for each.
 - [ ] Tuning: the rest weight under the new audit: the defaults are dominated in `s3-candidates`' first periods by
       the same setting with a rest weight of 0.3 (better at rest, the same otherwise; found in Phase 13's step 4,
       2026-11-21)
+- [ ] Tuning: `tools/tune.py report` comparing settings against a typical rest their schedules share, as pairs are
+      compared since ADR 0058 (deferred by the author, 2026-12-04)
 - [ ] Input: symmetric preferences, one relation per pair of workers (liked, disliked or neither), leaving it to
       whoever writes the input to decide how to read one-sided feelings; floated by the author while reading cards
       (2026-11-20). The audit meanwhile lets a dislike cancel the like it meets (ADR 0051)

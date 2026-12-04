@@ -335,7 +335,8 @@ independently of `tinyscheg.csp`:
 > `audit_measures`) and tested, as decided on 2026-12-04
 > ([ADR 0058](../decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md)). Used by the
 > calibration pairs of [Phase 14](../roadmap.md#phase-14-tuning-with-the-audit-and-a-judge); **not yet** by
-> `tools/tune.py`'s report, which audits each schedule against its own typical rest.
+> `tools/tune.py`'s report, which audits each schedule against its own typical rest
+> ([deferred](future-work.md#a-shared-typical-rest-in-the-tuning-report) on 2026-12-04).
 
 When two schedules of the same input and period are compared, **both are audited against the typical rest they
 share**: the median of every rest in both, each per hour of the shift before it (with a history, its rests count
