@@ -875,6 +875,8 @@ Not scheduled; see [Future work](explanation/future-work.md) for each.
 - [ ] Handling dangling shifts (keep, merge, or set a minimum length)
 - [ ] Time and post preferences
 - [ ] Forcing a specific worker into a specific shift (low priority)
+- [ ] Workers who must never share a shift, as a hard constraint for those who truly can't work together; dislikes
+      stay a preference (deferred by the author, 2026-12-04)
 - [ ] Right-to-left spreadsheets
 - [ ] Docs: tutorials, generated API reference, publishing the site
 - [ ] An optional graphical interface, for people who don't use the command line
