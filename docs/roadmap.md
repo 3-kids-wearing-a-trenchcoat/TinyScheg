@@ -722,8 +722,11 @@ folder outside the repository (git-ignored); moving any of it into the program's
       0.6 and 0.1, rest share 0.5, shift share 0). The panel found 51 to 105 of each set's 53 to 107 problems on
       qwen3.8, run locally, and all 65 of the defaults' on Haiku, with no false claims; its one weak spot is counting
       how a worker compares with most others (counted backwards, or ties at the median). Not built yet: a pass
-      reconciling the panel with the audit, and a test of the audit with planted mistakes (both part of step 3, before
-      its first real round)
+      reconciling the panel with the audit (part of step 3, before its first real round). The test of the audit with
+      planted mistakes was built in the lab on 2026-12-04: about 980 small edits of five kinds to the harder input's
+      15 solved schedules, each checked against what the edit must change and against a second count of the facts. It
+      found the fix search changing the history to resolve a clash (fixed); everything else held. It runs again on
+      the hard tier before step 3's first real round
 - [ ] **2. The rules and the judge, calibrated together** (started 2026-12-01): on a calibration page, the author gives
       a gut call on a pair (A, B or can't tell) before the judge's verdict is shown, then reacts to it; each
       disagreement is sorted as the judge misreading, a rule being wrong, the rules saying nothing, or the author

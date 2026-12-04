@@ -7,7 +7,7 @@ import pytest
 
 from audit import (DISLIKED_PARTNER, LOAD, LONGER_REST, NO_PERSON, REST, AuditContext, FixesFound, GrievanceKey,
                    NearbyFix, Standing, Step, better_off, build_context, created_by, find_grievances, keep_undominated,
-                   kind_measures, report_grievances, report_text, rest_note_candidates, search_fixes,
+                   kind_measures, nearby_schedules, report_grievances, report_text, rest_note_candidates, search_fixes,
                    shortest_rest_longer, standing, typical_rest, with_history, worker_tallies)
 from schedule_checker import hard_constraint_violations
 from tinyscheg.model.post import Post, ShiftRules
@@ -102,6 +102,21 @@ def test_no_fix_changes_the_history() -> None:
     assert all(slot >= context.fixed_slots for fixes in found.values()
                for fix in ((fixes.harmless,) if fixes.harmless else ()) + fixes.transfers
                for step in fix.steps for slot in step.slots)
+
+
+def test_no_nearby_schedule_changes_the_history_even_to_resolve_a_conflict() -> None:
+    # Anne's last shift of the history (20-24) is right before Bob's first of the new period (24-28): giving it to
+    # Anne leaves her two shifts back to back, which the next change must resolve without moving her history shift
+    post = Post("gate", ShiftRules(dt.timedelta(hours=4), (("any", 1),)))
+    workers = (Worker("Anne"), Worker("Bob"), Worker("Cy"))
+    then = ScheduleInput(Settings(DateTimeRange(at(0), at(24)), dt.timedelta(0)), workers, (post,))
+    schedule_input = ScheduleInput(Settings(DateTimeRange(at(24), at(48)), dt.timedelta(0)), workers, (post,),
+                                   (PreviousSchedule("day1.yml", then, (1, 0, 2, 1, 2, 0)),))
+    shifts = generate_shifts(schedule_input.posts, schedule_input.settings.period)
+    context, assignment = with_history(schedule_input, shifts, (1, 2, 0, 1, 2, 0))
+    nearby = [schedule for _, schedule in nearby_schedules(context, assignment, 2)]
+    assert nearby
+    assert all(schedule[:context.fixed_slots] == assignment[:context.fixed_slots] for schedule in nearby)
 
 
 def test_a_search_of_no_changes_is_off() -> None:

@@ -709,9 +709,10 @@ def changes_from(space: SearchSpace, current: Sequence[int], own: Sequence[set[i
                    clashes(space, own[other], first, second) + clashes(space, own[one], second, first))
 
 
-def one_change_resolves(conflicts: frozenset[Conflict]) -> bool:
-    """True if a single change, moving at most two slots, could resolve every conflict: two slots cover them all."""
-    slots = sorted({slot for conflict in conflicts for slot in conflict})
+def one_change_resolves(conflicts: frozenset[Conflict], fixed_slots: int = 0) -> bool:
+    """True if a single change, moving at most two slots, could resolve every conflict: two slots it may change (not
+    the history's, the first fixed_slots) cover them all."""
+    slots = sorted({slot for conflict in conflicts for slot in conflict if slot >= fixed_slots})
     return any(all(first in conflict or second in conflict for conflict in conflicts)
                for first, second in itertools.combinations_with_replacement(slots, 2))
 
@@ -750,12 +751,15 @@ def nearby_schedules(context: AuditContext, assignment: Sequence[int],
             own: list[set[int]] = [set() for _ in range(workers)]
             for slot, worker in enumerate(current):
                 own[worker].add(slot)
-            moving = sorted({slot for conflict in state.conflicts for slot in conflict}) if state.conflicts else None
+            # a conflict is resolved by moving its new period's slot: the history's is never changed
+            moving = sorted({slot for conflict in state.conflicts for slot in conflict
+                             if slot >= context.fixed_slots}) if state.conflicts else None
             for step, new_conflicts in changes_from(space, current, own, moving):
                 conflicts = frozenset(conflict for conflict in state.conflicts
                                       if conflict[0] not in step.slots and conflict[1] not in step.slots)
                 conflicts |= frozenset(new_conflicts)
-                if conflicts and (state.conflicts or depth == max_changes or not one_change_resolves(conflicts)):
+                if conflicts and (state.conflicts or depth == max_changes
+                                  or not one_change_resolves(conflicts, context.fixed_slots)):
                     continue  # a conflict must be resolved by the next change, within max_changes
                 diff = dict(state.diff)
                 for slot, worker in zip(step.slots, step.workers):
