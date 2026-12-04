@@ -25,7 +25,8 @@ inputs, done; step 2, calibrating the rules and the judge, far enough to start: 
 calls on batches 1 to 4 (some tentative), the audit's avoidable events counted as those a harmless fix removes,
 [ADR 0057](decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md), and two schedules compared against the
 typical rest they share, [ADR 0058](decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md);
-step 3, tuning without supervision, designed and next, in the lean order of 2026-12-04, the hard tier first).
+step 3, tuning without supervision, started in the lean order of 2026-12-04: the hard tier done, the test with
+planted mistakes on it next).
 
 ## Phase 1: Walking skeleton
 
@@ -793,11 +794,12 @@ folder outside the repository (git-ignored); moving any of it into the program's
       whether a rest that "could have been longer" may be lengthened by bringing others down to the typical rest
       ([ADR 0055](decisions/0055-rests-that-could-have-been-longer.md) allows it, and afterwards they are the ones
       whose rests could have been longer)
-- [ ] **3. Tuning without supervision** (designed with the author on 2026-12-02, open to revision; nothing built).
+- [ ] **3. Tuning without supervision** (designed with the author on 2026-12-02, open to revision; the hard tier built).
       Built in the lean order the author chose on 2026-12-04, to reach a first result sooner; what it moves after the
       first real round is listed here in its new place, and in [Later](#later):
-    - [ ] **The hard tier** in `generate.py` (next)
-    - [ ] **The test with planted mistakes, run on the hard tier,** alongside
+    - [x] **The hard tier** in `generate.py` (2026-12-04: 9 inputs from 17 seeds; 7 had no legal schedule, one wasn't
+      proven within 10 minutes)
+    - [ ] **The test with planted mistakes, run on the hard tier,** alongside (next)
     - [ ] **The loop,** in the lab
     - [ ] **A first round from a worse leader,** likes share 0.1, as the loop's test: it should climb back
     - [ ] **The first real round,** from the defaults, with the author's gut call on its decisions that moved the
@@ -809,10 +811,10 @@ folder outside the repository (git-ignored); moving any of it into the program's
     - **Inputs: a hard tier** in `tools/benchmarks/generate.py`, after the hand-written harder input: 24 hours, then a
       second 24 hours with the first as its history; a gate around the clock with 2 slots (one needing a role) and a
       one-slot variation, a daytime desk of 8-hour shifts needing one role, and usually a 3-slot post for part of the
-      day; shifts of 2 to 4 hours besides the desk; 12 to 16 workers, 3 to 5 of them part-time (one or two blocks
-      away of 4 to 12 hours, some running past the period's end); dense likes and dislikes, some one-sided, some
-      empty; loose staffing; kept if each period's best schedule is proven within 10 minutes; 9 inputs, every third
-      held back
+      day; shifts of 2 to 4 hours besides the desk; 12 to 16 workers, 3 to 5 of them part-time (one block away of 4 to
+      12 hours or two of 4 to 6, some running past the period's end); dense likes and dislikes, some one-sided, some
+      empty; loose staffing; kept if each period's best schedule is proven within 10 minutes; 9 inputs, every third held
+      back
     - **What's compared:** on each input, two settings' best schedules for the first period alone, and for the second
       period after one fixed history, the defaults' first period, kept for the whole run, so that no decision goes
       stale when the leader changes

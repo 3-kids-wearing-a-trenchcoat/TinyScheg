@@ -1,40 +1,57 @@
-name,tier,holdout,seed,hours,start,workers,minimum_staff,slack,posts,medic,driver,preferences,slots,shared_slots,slots_per_worker,seconds,default_penalty,skipped
-,sweep,,4000,20,08:00,11,10,1,2,common,common,medium,,,,,,over 300 s
-,sweep,,4001,24,,,,,,,,,,,,,,no legal schedule even with the most workers
-sweep_01,sweep,False,4002,16,16:00,10,9,1,2,common,common,dense,17,16,1.7,3.58,3.1951,
-sweep_02,sweep,False,4003,20,16:00,12,11,1,2,common,common,sparse,25,20,2.08,183.67,3.6727,
-,sweep,,4004,24,,,,,,,,,,,,,,no legal schedule even with the most workers
-sweep_03,sweep,True,4005,16,16:00,10,9,1,2,common,common,dense,17,16,1.7,10.82,2.7196,
-,sweep,,4006,20,16:00,12,11,1,2,common,common,sparse,,,,,,over 300 s
-,sweep,,4007,24,00:00,12,11,1,2,common,common,medium,,,,,,over 300 s
-sweep_04,sweep,False,4008,16,16:00,10,9,1,2,common,common,sparse,17,16,1.7,112.85,2.9494,
-sweep_05,sweep,False,4009,20,08:00,10,9,1,2,common,common,sparse,18,10,1.8,4.23,2.3829,
-,sweep,,4010,24,16:00,12,10,2,2,common,common,sparse,,,,,,over 300 s
-,sweep,,4011,16,,,,,,,,,,,,,,no legal schedule even with the most workers
-,sweep,,4012,20,,,,,,,,,,,,,,no legal schedule even with the most workers
-sweep_06,sweep,True,4013,24,16:00,12,11,1,2,common,common,medium,23,12,1.92,152.63,1.9394,
-sweep_07,sweep,False,4014,16,16:00,12,10,2,2,common,common,sparse,18,12,1.5,1.12,2.7644,
-,sweep,,4015,20,,,,,,,,,,,,,,no legal schedule even with the most workers
-sweep_08,sweep,False,4016,24,00:00,10,9,1,2,common,common,dense,23,14,2.3,75.61,2.6038,
-,sweep,,4017,16,08:00,12,11,1,2,common,common,medium,,,,,,over 300 s
-sweep_09,sweep,True,4018,20,08:00,11,9,2,2,common,common,medium,19,10,1.73,10.36,1.9819,
-sweep_10,sweep,False,4019,24,08:00,11,9,2,2,common,common,dense,22,12,2.0,2.82,2.5064,
-,sweep,,4020,16,,,,,,,,,,,,,,no legal schedule even with the most workers
-sweep_11,sweep,False,4021,20,00:00,12,11,1,2,common,common,medium,23,20,1.92,206.38,3.0118,
-sweep_12,sweep,True,4022,24,08:00,11,10,1,2,common,common,dense,23,12,2.09,34.45,2.1064,
-,confirm,,2000,24,,,,,,,,,,,,,,no legal schedule even with the most workers
-confirm_01,confirm,False,2001,24,16:00,12,9,3,2,common,common,medium,18,8,1.5,68.42,2.0964,
-,confirm,,2002,24,,,,,,,,,,,,,,no legal schedule even with the most workers
-,confirm,,2003,24,00:00,12,12,0,3,scarce,common,dense,,,,,,over 600 s
-confirm_02,confirm,False,2004,24,16:00,10,8,2,2,common,scarce,sparse,19,16,1.9,4.98,2.7987,
-confirm_03,confirm,True,2005,24,08:00,11,8,3,2,common,scarce,sparse,15,8,1.36,4.9,1.8411,
-,multiday,,3000,48,,,,,,,,,,,,,,no legal schedule even with the most workers
-multiday_01,multiday,False,3001,48,08:00,12,8,4,2,scarce,common,medium,27,12,2.25,406.0,37.8157,
-,multiday,,3002,48,,,,,,,,,,,,,,no legal schedule even with the most workers
-multiday_02,multiday,False,3003,48,16:00,9,9,0,2,common,common,medium,36,24,4.0,96.0,87.0741,
-multiday_03,multiday,True,3004,48,08:00,11,6,5,2,common,scarce,medium,25,12,2.27,372.0,35.3439,
-,multiday,,3005,48,,,,,,,,,,,,,,no legal schedule even with the most workers
-,multiday,,3006,48,,,,,,,,,,,,,,no legal schedule even with the most workers
-multiday_04,multiday,False,3007,48,16:00,12,11,1,2,scarce,common,sparse,31,12,2.58,1247.2,50.4008,
-multiday_05,multiday,False,3008,48,08:00,12,9,3,2,common,common,sparse,31,12,2.58,3236.4,51.9278,
-,multiday,,3009,48,,,,,,,,,,,,,,no time limit: stopped by hand after 2.5 hours
+name,tier,holdout,seed,hours,start,workers,minimum_staff,slack,posts,medic,driver,preferences,part_timers,yard,slots,shared_slots,slots_per_worker,seconds,default_penalty,day2_seconds,day2_default_penalty,skipped
+,sweep,,4000,20,08:00,11,10,1,2,common,common,medium,,,,,,,,,,over 300 s
+,sweep,,4001,24,,,,,,,,,,,,,,,,,,no legal schedule even with the most workers
+sweep_01,sweep,False,4002,16,16:00,10,9,1,2,common,common,dense,,,17,16,1.7,3.58,3.1951,,,
+sweep_02,sweep,False,4003,20,16:00,12,11,1,2,common,common,sparse,,,25,20,2.08,183.67,3.6727,,,
+,sweep,,4004,24,,,,,,,,,,,,,,,,,,no legal schedule even with the most workers
+sweep_03,sweep,True,4005,16,16:00,10,9,1,2,common,common,dense,,,17,16,1.7,10.82,2.7196,,,
+,sweep,,4006,20,16:00,12,11,1,2,common,common,sparse,,,,,,,,,,over 300 s
+,sweep,,4007,24,00:00,12,11,1,2,common,common,medium,,,,,,,,,,over 300 s
+sweep_04,sweep,False,4008,16,16:00,10,9,1,2,common,common,sparse,,,17,16,1.7,112.85,2.9494,,,
+sweep_05,sweep,False,4009,20,08:00,10,9,1,2,common,common,sparse,,,18,10,1.8,4.23,2.3829,,,
+,sweep,,4010,24,16:00,12,10,2,2,common,common,sparse,,,,,,,,,,over 300 s
+,sweep,,4011,16,,,,,,,,,,,,,,,,,,no legal schedule even with the most workers
+,sweep,,4012,20,,,,,,,,,,,,,,,,,,no legal schedule even with the most workers
+sweep_06,sweep,True,4013,24,16:00,12,11,1,2,common,common,medium,,,23,12,1.92,152.63,1.9394,,,
+sweep_07,sweep,False,4014,16,16:00,12,10,2,2,common,common,sparse,,,18,12,1.5,1.12,2.7644,,,
+,sweep,,4015,20,,,,,,,,,,,,,,,,,,no legal schedule even with the most workers
+sweep_08,sweep,False,4016,24,00:00,10,9,1,2,common,common,dense,,,23,14,2.3,75.61,2.6038,,,
+,sweep,,4017,16,08:00,12,11,1,2,common,common,medium,,,,,,,,,,over 300 s
+sweep_09,sweep,True,4018,20,08:00,11,9,2,2,common,common,medium,,,19,10,1.73,10.36,1.9819,,,
+sweep_10,sweep,False,4019,24,08:00,11,9,2,2,common,common,dense,,,22,12,2.0,2.82,2.5064,,,
+,sweep,,4020,16,,,,,,,,,,,,,,,,,,no legal schedule even with the most workers
+sweep_11,sweep,False,4021,20,00:00,12,11,1,2,common,common,medium,,,23,20,1.92,206.38,3.0118,,,
+sweep_12,sweep,True,4022,24,08:00,11,10,1,2,common,common,dense,,,23,12,2.09,34.45,2.1064,,,
+,confirm,,2000,24,,,,,,,,,,,,,,,,,,no legal schedule even with the most workers
+confirm_01,confirm,False,2001,24,16:00,12,9,3,2,common,common,medium,,,18,8,1.5,68.42,2.0964,,,
+,confirm,,2002,24,,,,,,,,,,,,,,,,,,no legal schedule even with the most workers
+,confirm,,2003,24,00:00,12,12,0,3,scarce,common,dense,,,,,,,,,,over 600 s
+confirm_02,confirm,False,2004,24,16:00,10,8,2,2,common,scarce,sparse,,,19,16,1.9,4.98,2.7987,,,
+confirm_03,confirm,True,2005,24,08:00,11,8,3,2,common,scarce,sparse,,,15,8,1.36,4.9,1.8411,,,
+,multiday,,3000,48,,,,,,,,,,,,,,,,,,no legal schedule even with the most workers
+multiday_01,multiday,False,3001,48,08:00,12,8,4,2,scarce,common,medium,,,27,12,2.25,406.0,37.8157,,,
+,multiday,,3002,48,,,,,,,,,,,,,,,,,,no legal schedule even with the most workers
+multiday_02,multiday,False,3003,48,16:00,9,9,0,2,common,common,medium,,,36,24,4.0,96.0,87.0741,,,
+multiday_03,multiday,True,3004,48,08:00,11,6,5,2,common,scarce,medium,,,25,12,2.27,372.0,35.3439,,,
+,multiday,,3005,48,,,,,,,,,,,,,,,,,,no legal schedule even with the most workers
+,multiday,,3006,48,,,,,,,,,,,,,,,,,,no legal schedule even with the most workers
+multiday_04,multiday,False,3007,48,16:00,12,11,1,2,scarce,common,sparse,,,31,12,2.58,1247.2,50.4008,,,
+multiday_05,multiday,False,3008,48,08:00,12,9,3,2,common,common,sparse,,,31,12,2.58,3236.4,51.9278,,,
+,multiday,,3009,48,,,,,,,,,,,,,,,,,,no time limit: stopped by hand after 2.5 hours
+,hard,,5000,24,,,,,,,,,,,,,,,,,,no legal schedule
+hard_01,hard,False,5001,24,00:00,16,,,3,,,hard,3,True,18,14,1.12,14.37,13.7699,1.15,51.6967,
+,hard,,5002,24,,,,,,,,,,,,,,,,,,no legal schedule
+hard_02,hard,False,5003,24,00:00,15,,,3,,,hard,5,True,22,18,1.47,7.15,20.9661,2.78,80.6608,
+,hard,,5004,24,,,,,,,,,,,,,,,,,,no legal schedule
+,hard,,5005,24,,,,,,,,,,,,,,,,,,no legal schedule
+,hard,,5006,24,,,,,,,,,,,,,,,,,,no legal schedule
+hard_03,hard,True,5007,24,00:00,14,,,3,,,hard,4,True,25,22,1.79,2.53,28.527,1.16,112.1254,
+hard_04,hard,False,5008,24,00:00,12,,,3,,,hard,5,True,19,14,1.58,1.13,19.8984,0.76,76.2874,
+,hard,,5009,24,,,,,,,,,,,,,,,,,,no legal schedule
+,hard,,5010,24,00:00,16,,,3,,,hard,3,True,,,,,,,,over 600 s
+,hard,,5011,24,,,,,,,,,,,,,,,,,,no legal schedule
+hard_05,hard,False,5012,24,00:00,16,,,3,,,hard,5,True,17,14,1.06,11.03,12.166,0.99,46.7476,
+hard_06,hard,True,5013,24,00:00,15,,,3,,,hard,5,True,21,18,1.4,1.02,20.9013,0.82,83.6305,
+hard_07,hard,False,5014,24,00:00,16,,,2,,,hard,3,False,21,18,1.31,69.09,19.2277,1.44,70.8315,
+hard_08,hard,False,5015,24,00:00,12,,,2,,,hard,5,False,14,10,1.17,4.12,10.9759,0.37,41.0737,
+hard_09,hard,True,5016,24,00:00,15,,,2,,,hard,3,False,15,12,1.0,0.7,17.0049,0.35,69.796,
