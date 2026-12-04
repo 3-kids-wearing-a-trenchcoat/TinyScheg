@@ -25,8 +25,8 @@ inputs, done; step 2, calibrating the rules and the judge, far enough to start: 
 calls on batches 1 to 4 (some tentative), the audit's avoidable events counted as those a harmless fix removes,
 [ADR 0057](decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md), and two schedules compared against the
 typical rest they share, [ADR 0058](decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md);
-step 3, tuning without supervision, started in the lean order of 2026-12-04: the hard tier done, the test with
-planted mistakes on it next).
+step 3, tuning without supervision, started in the lean order of 2026-12-04: the hard tier and the test with
+planted mistakes on it done, the loop next).
 
 ## Phase 1: Walking skeleton
 
@@ -732,8 +732,8 @@ folder outside the repository (git-ignored); moving any of it into the program's
       dominated by their originals, because the damage lowered the schedule's own typical rest: two schedules are now
       compared against the typical rest they share
       ([ADR 0058](decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md); then all 151 were;
-      not yet in `tools/tune.py`'s report). Everything else held. It runs again on the hard tier before step 3's
-      first real round
+      not yet in `tools/tune.py`'s report). Everything else held. Run again on the hard tier's 18 solved schedules
+      (2026-12-04), all 1,627 edits held
 - [ ] **2. The rules and the judge, calibrated together** (started 2026-12-01): on a calibration page, the author gives
       a gut call on a pair (A, B or can't tell) before the judge's verdict is shown, then reacts to it; each
       disagreement is sorted as the judge misreading, a rule being wrong, the rules saying nothing, or the author
@@ -794,13 +794,15 @@ folder outside the repository (git-ignored); moving any of it into the program's
       whether a rest that "could have been longer" may be lengthened by bringing others down to the typical rest
       ([ADR 0055](decisions/0055-rests-that-could-have-been-longer.md) allows it, and afterwards they are the ones
       whose rests could have been longer)
-- [ ] **3. Tuning without supervision** (designed with the author on 2026-12-02, open to revision; the hard tier built).
+- [ ] **3. Tuning without supervision** (designed with the author on 2026-12-02, open to revision; the hard tier
+      built and tested).
       Built in the lean order the author chose on 2026-12-04, to reach a first result sooner; what it moves after the
       first real round is listed here in its new place, and in [Later](#later):
     - [x] **The hard tier** in `generate.py` (2026-12-04: 9 inputs from 17 seeds; 7 had no legal schedule, one wasn't
       proven within 10 minutes)
-    - [ ] **The test with planted mistakes, run on the hard tier,** alongside (next)
-    - [ ] **The loop,** in the lab
+    - [x] **The test with planted mistakes, run on the hard tier,** alongside (2026-12-04: all 1,627 edits to its 18
+      solved schedules held)
+    - [ ] **The loop,** in the lab (next)
     - [ ] **A first round from a worse leader,** likes share 0.1, as the loop's test: it should climb back
     - [ ] **The first real round,** from the defaults, with the author's gut call on its decisions that moved the
       leader
