@@ -1,6 +1,8 @@
 # 0055. Rests that could have been longer, and nearby schedules judged against the audited schedule's typical rest
 
-**Status:** Accepted (2026-11-21). Amends [ADR 0054](0054-rest-against-the-typical-rest.md) (a nearby schedule was
+**Status:** Accepted (2026-11-21); amended by
+[ADR 0058](0058-two-schedules-compared-against-the-typical-rest-they-share.md) (two schedules compared are judged
+against the typical rest they share). Amends [ADR 0054](0054-rest-against-the-typical-rest.md) (a nearby schedule was
 judged against its own typical rest) and [ADR 0052](0052-a-worker-panel-as-a-check-on-the-audit.md) (how the
 panel's input shows rests).
 

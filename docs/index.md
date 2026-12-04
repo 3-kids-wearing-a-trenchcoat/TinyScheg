@@ -85,5 +85,5 @@ The docs describe **intended** behaviour. Where existing code doesn't match it, 
 | Output (XLSX, ODS)                  | Implemented and tested    |
 | Command-line interface              | Implemented and tested    |
 | Schedule history                    | Implemented and tested    |
-| Schedule audit (development tool)   | Implemented and tested: rebuilt in Phase 13 (ADRs 0048–0051, 0053–0055) and validated (step 4); avoidable events as ADR 0057 |
+| Schedule audit (development tool)   | Implemented and tested: rebuilt in Phase 13 (ADRs 0048–0051, 0053–0055) and validated (step 4); avoidable events as ADR 0057; two schedules compared against a shared typical rest (ADR 0058), not yet in `tools/tune.py`'s report |
 | Worker panel (development tool)     | Implemented and tested (ADRs 0052, 0055, 0056): the input files and the command; the model's answers are read by hand |

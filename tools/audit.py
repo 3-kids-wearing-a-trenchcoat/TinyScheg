@@ -407,6 +407,23 @@ def typical_rest(facts: Sequence[WorkerFacts]) -> float | None:
     return statistics.median(rests) if rests else None
 
 
+def shared_typical_rest(schedules: Sequence[tuple[AuditContext, Sequence[int]]]) -> float | None:
+    """
+    The typical rest two schedules of one input are compared on (ADR 0058): the median of every rest in all of them,
+    each per hour of the shift before it, as typical_rest takes it in one schedule. It lies between the schedules'
+    own typical rests, and judging both against it keeps a schedule from looking better at rest only because its
+    shorter rests lowered its own.
+    :param schedules: (AuditContext, assignment) of each schedule compared (with a history, of the whole schedule)
+    :return: the median; None if none of them has a rest
+    """
+    rests = []
+    for context, assignment in schedules:
+        crews = workers_by_shift(context, assignment)
+        rests += [rest.per_hour for worker in range(len(context.schedule_input.workers))
+                  for rest in worker_facts(context, crews, worker).rests]
+    return statistics.median(rests) if rests else None
+
+
 def rest_events(rests: Sequence[Rest], typical: float) -> tuple[RestEvent, ...]:
     """
     A worker's rest events (ADR 0054): their rests shorter than the typical rest, per hour of the shift before each
@@ -783,7 +800,8 @@ def nearby_schedules(context: AuditContext, assignment: Sequence[int],
 
 
 def search_fixes(context: AuditContext, assignment: Sequence[int], grievances: Grievances,
-                 max_changes: int = DEFAULT_MAX_CHANGES) -> dict[GrievanceKey, FixesFound]:
+                 max_changes: int = DEFAULT_MAX_CHANGES,
+                 typical: float | None = None) -> dict[GrievanceKey, FixesFound]:
     """
     Search every nearby schedule up to max_changes changes for fixes (ADR 0048), each audited afresh (its rests
     against the audited schedule's typical rest, ADR 0055) and compared with the audited schedule, worker by worker
@@ -794,12 +812,15 @@ def search_fixes(context: AuditContext, assignment: Sequence[int], grievances: G
     :param assignment: the audited schedule, which must be legal
     :param grievances: its Grievances
     :param max_changes: how far the search reaches; 0 turns it off
+    :param typical: the typical rest the grievances were found against: by default the audited schedule's own; for a
+    schedule compared with another, the typical rest they share (ADR 0058)
     :return: the fixes found for each grievance with events, by GrievanceKey; empty if max_changes is 0
     """
     before = standing(grievances)
     keys = sorted(key for key, count in before.events.items() if count > 0)
-    notes = rest_note_candidates(grievances, before)
-    typical = typical_rest(grievances.facts)  # nearby schedules are judged against the audited one's (ADR 0055)
+    if typical is None:
+        typical = typical_rest(grievances.facts)  # nearby schedules are judged against the audited one's (ADR 0055)
+    notes = rest_note_candidates(grievances, before, typical)
     if max_changes <= 0:
         return {}
     harmless: dict[GrievanceKey, NearbyFix] = {}
@@ -829,13 +850,15 @@ def search_fixes(context: AuditContext, assignment: Sequence[int], grievances: G
     return found | {key: FixesFound(harmless[key], ()) for key in notes if key in harmless}
 
 
-def rest_note_candidates(grievances: Grievances, before: Standing) -> list[GrievanceKey]:
+def rest_note_candidates(grievances: Grievances, before: Standing,
+                         typical: float | None = None) -> list[GrievanceKey]:
     """
     The workers checked for a rest that could have been longer (ADR 0055): those with no rest event whose shortest
-    rest, per hour of the shift before it, is at the typical rest
+    rest, per hour of the shift before it, is at the typical rest (the schedule's own unless given, ADR 0058)
     :return: their LONGER_REST keys, in input order
     """
-    typical = typical_rest(grievances.facts)
+    if typical is None:
+        typical = typical_rest(grievances.facts)
     if typical is None:
         return []
     return [(LONGER_REST, worker, NO_PERSON) for worker, rests in enumerate(before.rests)
@@ -879,17 +902,20 @@ class GrievanceReport:
     max_changes: int
 
 
-def report_grievances(context: AuditContext, assignment: Sequence[int],
-                      max_changes: int = DEFAULT_MAX_CHANGES) -> GrievanceReport:
+def report_grievances(context: AuditContext, assignment: Sequence[int], max_changes: int = DEFAULT_MAX_CHANGES,
+                      typical: float | None = None) -> GrievanceReport:
     """
     Audit a schedule: every worker's grievances, and the fixes for them within max_changes changes
     :param context: AuditContext
     :param assignment: a worker index per slot, which must be legal
     :param max_changes: how far the fix search reaches; 0 turns it off
+    :param typical: the typical rest to judge rests against: by default the schedule's own; for a schedule compared
+    with another of the same input, the typical rest they share (shared_typical_rest, ADR 0058)
     :return: the GrievanceReport
     """
-    grievances = find_grievances(context, assignment)
-    return GrievanceReport(grievances, search_fixes(context, assignment, grievances, max_changes), max_changes)
+    grievances = find_grievances(context, assignment, typical)
+    return GrievanceReport(grievances, search_fixes(context, assignment, grievances, max_changes, typical),
+                           max_changes)
 
 
 def in_history(context: AuditContext, shift: int) -> bool:
@@ -1278,16 +1304,18 @@ def kind_measures(tallies: Sequence[WorkerTally]) -> dict[str, dict[str, float]]
     return result
 
 
-def audit_measures(context: AuditContext, assignment: Sequence[int],
-                   max_changes: int = DEFAULT_MAX_CHANGES) -> tuple[list[WorkerTally], dict[str, dict[str, float]]]:
+def audit_measures(context: AuditContext, assignment: Sequence[int], max_changes: int = DEFAULT_MAX_CHANGES,
+                   typical: float | None = None) -> tuple[list[WorkerTally], dict[str, dict[str, float]]]:
     """
     Audit a schedule for a tool: every worker's row of the closing table and each kind's measures
     :param context: AuditContext
     :param assignment: a worker index per slot, which must be legal
     :param max_changes: how far the fix search reaches; 0 turns it off
+    :param typical: the typical rest to judge rests against: by default the schedule's own; for two schedules
+    compared, the typical rest they share (shared_typical_rest, ADR 0058)
     :return: (a WorkerTally per worker, the measures per kind)
     """
-    tallies = worker_tallies(context, assignment, report_grievances(context, assignment, max_changes))
+    tallies = worker_tallies(context, assignment, report_grievances(context, assignment, max_changes, typical))
     return tallies, kind_measures(tallies)
 
 

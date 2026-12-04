@@ -113,7 +113,10 @@ matters more is made here, when reading it:
 4. **Dominance first.** A setting no better than another in any measure, and worse in at least one, is dominated,
    and `tools/tune.py report` lists, for each setting, the settings that dominate it, each pair compared on the
    inputs both finished, for the first period alone and over both periods. There's no single ranking: settings are
-   listed in the stage's order.
+   listed in the stage's order. Two schedules compared are meant to be judged against the typical rest they share
+   ([ADR 0058](../decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md)); the report doesn't
+   do so yet (**not yet implemented**: how it should, over several settings and inputs, is open), so it compares
+   rests each measured against its own schedule's typical rest.
 5. **Between settings neither of which dominates, the author's rules decide**
    ([ADR 0039](../decisions/0039-default-weights-from-the-users-trade-offs.md),
    [ADR 0049](../decisions/0049-partners-in-the-audit.md)):

@@ -12,7 +12,9 @@ them. It isn't part of TinyScheg's regular operation.
 > 2026-11-21 ([ADR 0053](../decisions/0053-load-against-the-workers-own-share.md), load against the worker's own share,
 > [ADR 0054](../decisions/0054-rest-against-the-typical-rest.md), rest against the typical rest, and
 > [ADR 0055](../decisions/0055-rests-that-could-have-been-longer.md), rests that could have been longer, after the
-> [worker panel](../decisions/0052-a-worker-panel-as-a-check-on-the-audit.md) checked the audit);
+> [worker panel](../decisions/0052-a-worker-panel-as-a-check-on-the-audit.md) checked the audit), and on 2026-12-04
+> ([ADR 0058](../decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md), two schedules compared
+> against the typical rest they share; [below](#comparing-two-schedules));
 > `tools/tune.py` ([reading the audit](tuning.md#reading-the-audit)) and `tools/audit_sample.py` ([sampling](#sampling))
 > read it. Built in [Phase 13](../roadmap.md#phase-13-a-reliable-audit), step 3, and validated in its step 4
 > ([below](#validation-phase-13-step-4)).
@@ -325,6 +327,30 @@ independently of `tinyscheg.csp`:
 * each worker's availability comes from each period's input. They have none during a period whose input they weren't
   in (they joined later), and nobody has any between periods;
 * **easy fixes change only the new period.** An event wholly in the history says so on the card.
+
+## Comparing two schedules
+
+> [!NOTE]
+> **Implemented** in `tools/audit.py` (`shared_typical_rest`, and the `typical` parameter of `report_grievances` and
+> `audit_measures`) and tested, as decided on 2026-12-04
+> ([ADR 0058](../decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md)). Used by the
+> calibration pairs of [Phase 14](../roadmap.md#phase-14-tuning-with-the-audit-and-a-judge); **not yet** by
+> `tools/tune.py`'s report, which audits each schedule against its own typical rest.
+
+When two schedules of the same input and period are compared, **both are audited against the typical rest they
+share**: the median of every rest in both, each per hour of the shift before it (with a history, its rests count
+too). It's what the audited schedule's typical rest is to the nearby schedules of the [easy fixes](#easy-fixes), for
+the same reason. A schedule that shortens several rests lowers its own typical rest with them, and judged against its
+own, it can show fewer short rests than one where everyone rests longer. Testing the audit with planted mistakes
+found 43 of 151 damaged schedules not dominated by the schedule they were damaged from, all of them for this reason;
+against the shared typical rest, all 151 were.
+
+Everything judged against the typical rest uses the shared one: the rest events and their hours short, the nearby
+schedules of the fix search, and which workers' shortest rests are checked for a rest that could have been longer.
+Rests are still read per hour of the shift before each. A schedule audited on its own is unchanged.
+
+So a schedule's problems depend on the schedule it's compared with: in two pairs, it may show different rest events,
+and fixes of different sizes.
 
 ## Sampling
 

@@ -75,10 +75,11 @@ ADR that supersedes the old one.
 | [0051](0051-the-audit-after-reading-cards-by-hand.md) | The audit after reading cards by hand: load in hours, rest by the shift just done, a missing like in the worker's own shifts, a dislike cancels the like it meets | Accepted, amended by [0053](0053-load-against-the-workers-own-share.md) and [0057](0057-avoidable-events-are-those-a-harmless-fix-removes.md) |
 | [0052](0052-a-worker-panel-as-a-check-on-the-audit.md) | A worker panel: a language model plays each worker, as a check on the audit | Accepted, amended by [0055](0055-rests-that-could-have-been-longer.md) and [0056](0056-the-worker-panel-states-when-each-complaint-counts.md) |
 | [0053](0053-load-against-the-workers-own-share.md) | Load against the worker's own share, its events rounded to the nearest shift | Accepted |
-| [0054](0054-rest-against-the-typical-rest.md) | Rest against the schedule's typical rest, per hour of the shift before it | Accepted, amended by [0055](0055-rests-that-could-have-been-longer.md) |
-| [0055](0055-rests-that-could-have-been-longer.md) | Rests that could have been longer, and nearby schedules judged against the audited schedule's typical rest | Accepted |
+| [0054](0054-rest-against-the-typical-rest.md) | Rest against the schedule's typical rest, per hour of the shift before it | Accepted, amended by [0055](0055-rests-that-could-have-been-longer.md) and [0058](0058-two-schedules-compared-against-the-typical-rest-they-share.md) |
+| [0055](0055-rests-that-could-have-been-longer.md) | Rests that could have been longer, and nearby schedules judged against the audited schedule's typical rest | Accepted, amended by [0058](0058-two-schedules-compared-against-the-typical-rest-they-share.md) |
 | [0056](0056-the-worker-panel-states-when-each-complaint-counts.md) | The worker panel states when each kind of complaint counts, and runs on Haiku | Accepted |
 | [0057](0057-avoidable-events-are-those-a-harmless-fix-removes.md) | Avoidable events are those a harmless fix removes, and avoidable hours short those it saves | Accepted |
+| [0058](0058-two-schedules-compared-against-the-typical-rest-they-share.md) | Two schedules of one input are compared against the typical rest they share | Accepted |
 
 ## Template
 

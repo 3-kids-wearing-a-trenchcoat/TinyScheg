@@ -22,7 +22,8 @@ panel, [ADR 0052](decisions/0052-a-worker-panel-as-a-check-on-the-audit.md); ste
 from the lab, [ADR 0056](decisions/0056-the-worker-panel-states-when-each-complaint-counts.md), done 2026-11-30;
 step 6, the docs, next); Phase 14, tuning with the audit and a judge, started (2026-12-01; step 1, facts on harder
 inputs, done; step 2, calibrating the rules and the judge, under way: the judge's second version done, and the audit's
-avoidable events counted as those a harmless fix removes, [ADR 0057](decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md);
+avoidable events counted as those a harmless fix removes, [ADR 0057](decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md),
+and two schedules compared against the typical rest they share, [ADR 0058](decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md);
 step 3, tuning without supervision, designed).
 
 ## Phase 1: Walking skeleton
@@ -725,8 +726,12 @@ folder outside the repository (git-ignored); moving any of it into the program's
       reconciling the panel with the audit (part of step 3, before its first real round). The test of the audit with
       planted mistakes was built in the lab on 2026-12-04: about 980 small edits of five kinds to the harder input's
       15 solved schedules, each checked against what the edit must change and against a second count of the facts. It
-      found the fix search changing the history to resolve a clash (fixed); everything else held. It runs again on
-      the hard tier before step 3's first real round
+      found the fix search changing the history to resolve a clash (fixed), and 43 of 151 damaged schedules not
+      dominated by their originals, because the damage lowered the schedule's own typical rest: two schedules are now
+      compared against the typical rest they share
+      ([ADR 0058](decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md); then all 151 were;
+      not yet in `tools/tune.py`'s report). Everything else held. It runs again on the hard tier before step 3's
+      first real round
 - [ ] **2. The rules and the judge, calibrated together** (started 2026-12-01): on a calibration page, the author gives
       a gut call on a pair (A, B or can't tell) before the judge's verdict is shown, then reacts to it; each
       disagreement is sorted as the judge misreading, a rule being wrong, the rules saying nothing, or the author

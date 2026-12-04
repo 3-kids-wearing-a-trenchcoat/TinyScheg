@@ -116,6 +116,7 @@ nav:
       - 0055 Rests that could have been longer: decisions/0055-rests-that-could-have-been-longer.md
       - 0056 The worker panel states when each complaint counts: decisions/0056-the-worker-panel-states-when-each-complaint-counts.md
       - 0057 Avoidable events are those a harmless fix removes: decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md
+      - 0058 Two schedules compared against a shared typical rest: decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md
 
 markdown_extensions:
   - admonition

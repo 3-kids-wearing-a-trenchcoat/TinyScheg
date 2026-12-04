@@ -8,7 +8,7 @@ import pytest
 from audit import (DISLIKED_PARTNER, LOAD, LONGER_REST, NO_PERSON, REST, AuditContext, FixesFound, GrievanceKey,
                    NearbyFix, Standing, Step, better_off, build_context, created_by, find_grievances, keep_undominated,
                    kind_measures, nearby_schedules, report_grievances, report_text, rest_note_candidates, search_fixes,
-                   shortest_rest_longer, standing, typical_rest, with_history, worker_tallies)
+                   shared_typical_rest, shortest_rest_longer, standing, typical_rest, with_history, worker_tallies)
 from schedule_checker import hard_constraint_violations
 from tinyscheg.model.post import Post, ShiftRules
 from tinyscheg.model.schedule_input import PreviousSchedule, ScheduleInput, Settings
@@ -233,6 +233,48 @@ def test_a_transfer_is_dropped_when_another_creates_less_with_no_more_changes() 
     keep_undominated(transfers, fix_of(1, b_load))          # less than the first, as few changes: replaces it
     keep_undominated(transfers, fix_of(2, b_load))          # the same as one with fewer changes: dropped
     assert transfers == [fix_of(1, c_load), fix_of(1, b_load)]
+
+
+# --- two schedules of one input compared on one typical rest (ADR 0058) ---
+
+EVEN = (0, 1, 2, 3) * 3                          # every rest 6 hours after a 2-hour shift: 3 per hour
+UNEVEN = (0, 1, 0, 1, 2, 3, 2, 3, 0, 1, 2, 3)    # rests of 2, 10 and 6 hours: 1, 5 and 3 per hour
+
+
+def four_on_a_gate() -> AuditContext:
+    """Anne, Bob, Cy and Dee on a gate of 2-hour shifts, one at a time, for a day."""
+    return make_context([Worker("Anne"), Worker("Bob"), Worker("Cy"), Worker("Dee")],
+                        (Post("gate", ShiftRules(dt.timedelta(hours=2), (("any", 1),))),), 24)
+
+
+def test_two_schedules_share_the_median_of_both_schedules_rests() -> None:
+    context = four_on_a_gate()
+    assert typical_rest(find_grievances(context, EVEN).facts) == 3
+    assert typical_rest(find_grievances(context, UNEVEN).facts) == 2
+    assert shared_typical_rest([(context, EVEN), (context, UNEVEN)]) == 3
+
+
+def test_on_the_shared_typical_rest_resting_less_doesnt_lower_the_yardstick() -> None:
+    # against its own typical rest, each 2-hour rest of UNEVEN is 2 hours short; against the one it shares with EVEN,
+    # it's 4 hours short, as a 2-hour rest would be in EVEN
+    context = four_on_a_gate()
+    shared = shared_typical_rest([(context, EVEN), (context, UNEVEN)])
+    own, compared = report_grievances(context, UNEVEN, 0), report_grievances(context, UNEVEN, 0, shared)
+    assert [event.shortfall for rest in own.grievances.rest if rest for event in rest.events] == [2.0] * 4
+    assert [event.shortfall for rest in compared.grievances.rest if rest for event in rest.events] == [4.0] * 4
+    assert kind_measures(worker_tallies(context, UNEVEN, compared))[REST]["hours"] == 16
+
+
+def test_the_fix_search_judges_nearby_schedules_on_the_typical_rest_given() -> None:
+    # swapping Anne's first shift for Dee's last turns Anne's 2-hour rest into a 4-hour one (2 per hour): enough
+    # against UNEVEN's own typical rest, still short of the one it shares with EVEN, where her fix takes two changes
+    context = four_on_a_gate()
+    key = (REST, 0, NO_PERSON)
+    shared = shared_typical_rest([(context, EVEN), (context, UNEVEN)])
+    own = search_fixes(context, UNEVEN, find_grievances(context, UNEVEN))[key].harmless
+    compared = search_fixes(context, UNEVEN, find_grievances(context, UNEVEN, shared), typical=shared)[key].harmless
+    assert own is not None and len(own.steps) == 1
+    assert compared is not None and len(compared.steps) == 2
 
 
 # --- against brute force: every legal schedule within the reach, judged directly ---
