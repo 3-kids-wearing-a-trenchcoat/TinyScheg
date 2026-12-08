@@ -11,7 +11,7 @@ When something is deferred, it goes both into [Later](#later) here and into
 schedule, with schedules that follow on from earlier ones; Phases 8–12 made the search faster and checked its defaults
 on longer schedules; Phase 13 makes the development audit reliable, and only its last step, the docs, is left.
 Phase 14 tunes the scoring with the audit and a language-model judge applying the author's rules: the facts are
-checked, the rules and the judge calibrated far enough to start, and tuning itself is next.
+checked, the rules and the judge calibrated far enough to start, and the first real round of tuning is running.
 
 In detail: Phases 1–8 complete (Phase 8 on 2026-11-15); the penalty's parts made flat after Phase 7 ([ADR 0032](decisions/0032-flat-penalty-parts.md)); PyPy for development runs ([ADR 0033](decisions/0033-pypy-for-development-runs.md)); never back to back ([ADR 0034](decisions/0034-never-back-to-back.md)); Phase 9, parallel search, complete
 (2026-11-15); Phase 10, the defaults on long schedules, complete (2026-11-16); Phase 11, faster search through the
@@ -26,7 +26,8 @@ calls on batches 1 to 4 (some tentative), the audit's avoidable events counted a
 [ADR 0057](decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md), and two schedules compared against the
 typical rest they share, [ADR 0058](decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md);
 step 3, tuning without supervision, started in the lean order of 2026-12-04: the hard tier and the test with
-planted mistakes on it done, the loop next).
+planted mistakes on it done; the loop built, its test from a worse leader failed and its scoring tightened; the first
+real round running, 2026-12-08).
 
 ## Phase 1: Walking skeleton
 
@@ -785,12 +786,17 @@ folder outside the repository (git-ignored); moving any of it into the program's
       the lists of ADR 0058, since the author's calls on them were made before it (uploaded 2026-12-04). Not blocking
     - [ ] **The judge, version 6** (approved by the author for later, 2026-12-04): the dislike's exchange rate taken
       out of the text of rules R and T ("a dislike worth about one short rest"), where version 5 only says that P
-      replaces them; Haiku still used the rate in 4 answers. Not blocking
+      replaces them; Haiku still used the rate in 4 answers. To consider with it: the judge's leaning towards one
+      position (in the test from a worse leader, 12 of the 15 pairs it called differently each way round went to the
+      schedule shown second both times). Not blocking
     - [ ] **The confirmed rules written down,** in [tuning](explanation/tuning.md) and an ADR: after step 3's first
       real round (the author's lean order, 2026-12-04), so that tuning's results can show which rules matter; until
       then the rules are leanings, kept in the judge's prompt (version 5)
     - Rule questions to bring up as calibration raises them: the load rule is written in shifts while the audit
-      counts hours against each worker's own share; there's no rule across workers; the contradiction on loose inputs;
+      counts hours against each worker's own share (the author's answer, 2026-12-08: hours are the load, given
+      appropriate rest after each shift, and rest in proportion to the shift just done is appropriate: five 2-hour
+      shifts with the minimum rest between them equal two 4-hour shifts and a 2-hour one with 12-hour rests, at the
+      same 10 hours; to be recorded with what tuning makes of the shift share); there's no rule across workers; the contradiction on loose inputs;
       whether a rest that "could have been longer" may be lengthened by bringing others down to the typical rest
       ([ADR 0055](decisions/0055-rests-that-could-have-been-longer.md) allows it, and afterwards they are the ones
       whose rests could have been longer)
@@ -802,10 +808,25 @@ folder outside the repository (git-ignored); moving any of it into the program's
       proven within 10 minutes)
     - [x] **The test with planted mistakes, run on the hard tier,** alongside (2026-12-04: all 1,627 edits to its 18
       solved schedules held)
-    - [ ] **The loop,** in the lab (next)
-    - [ ] **A first round from a worse leader,** likes share 0.1, as the loop's test: it should climb back
+    - [x] **The loop,** in the lab (2026-12-04)
+    - [ ] **A first round from a worse leader,** likes share 0.1, as the loop's test: it should climb back. Run
+      2026-12-04 and 2026-12-05, it **failed**: in three rounds likes share never moved, while shift share went from 0.5
+      to 0.25 and 0.125. Raising likes share won 7 comparisons to 2, 4 of them by dominance and none lost that way, but
+      a win by the judge counted as much as one by dominance, and the tie-break chose shift share. What it showed, and what came of it:
+        * **The judge's verdicts don't repeat on close pairs.** Four pairs came up again in round 2 with the same
+          prompts: 4 of the 8 answers changed, and one pair went from the same verdict both ways for one schedule to
+          the same both ways for the other. Asked 3 times at high effort, Haiku was steady and unsteady on the same
+          pairs as qwen3.8 (2026-12-08), so the noise follows how close a pair is, not the model: asking both ways round
+          catches a judge's leaning towards a position, not this
+        * **The audit measures load in hours alone,** so a shift share above 0 shows only as load excess, and the loop
+          moves it down. The author's answer (2026-12-08, under step 2's rule questions): hours are the load, so the
+          loop may move it
+        * **Not run again:** the loop's scoring was tightened instead (2026-12-08, the author's go): dominance first,
+          the judge asked twice each way round, and parameters that can be frozen for a run (below)
     - [ ] **The first real round,** from the defaults, with the author's gut call on its decisions that moved the
-      leader
+      leader (started 2026-12-08 with shift share frozen, before the author's answer on hours: 72 comparisons, 49 of
+      them identical schedules, 6 decided by dominance, 17 for the judge; a second round queued after it, from its
+      leader, with shift share free)
     - [ ] **After the first real round:** the worker panel once on the hard tier's inputs at the defaults, with the
       pass reconciling it with the audit (moved from before the first real round), and the rules written down
       (step 2)
@@ -821,21 +842,24 @@ folder outside the repository (git-ignored); moving any of it into the program's
       period after one fixed history, the defaults' first period, kept for the whole run, so that no decision goes
       stale when the leader changes
     - **Each comparison:** the same schedule needs no call; otherwise dominance decides, then the judge, asked both
-      ways round. The same verdict both ways counts; opposite verdicts, or a tie against a schedule, are a flip, too
-      close to call; an answer missing, malformed or cut off is asked again
+      ways round, and since 2026-12-08 twice each way. The same verdict in every answer counts; opposite verdicts, or a
+      tie against a schedule, are a flip, too close to call (a pair whose first two answers disagree isn't asked
+      again); an answer missing, malformed or cut off is asked again
     - **The judge:** version 5 on qwen3.8 by default, or on Haiku at high effort (each matched 11 of the author's 12
       calls that can be scored; Haiku's estimate of its usage, set for medium effort, recalibrated for high first).
       One judge for a whole round, so that its challengers are compared alike; the loop saves each verdict as it
       comes, can pause between pairs and resume, and records which judge gave each
     - **The search: challengers against a leader.** The leader starts as the defaults. Each round, each of the five
       parameters gets one step up and one down (up to 10 challengers), each compared with the leader only, on the 6
-      tuning inputs' 12 comparisons: +1 for each won, -1 for each lost, 0 otherwise. The best challenger with at least
-      2 net wins becomes the leader (its losses by dominance listed); with none, the steps halve, until they fall below
-      a floor. A round is about 120 solves of a few minutes each and at most 120 pairs judged, fewer since identical
+      tuning inputs' 12 comparisons: +1 for each won, -1 for each lost, 0 otherwise. Since 2026-12-08, dominance first:
+      a challenger qualifies with at least 2 net wins and no more losses than wins by dominance, and the best is the one
+      with the most net wins by dominance, then the most net wins (before, the best by net wins, a win by the judge
+      counting as much as one by dominance). It becomes the leader (its losses by dominance listed); with none, the
+      steps halve, until they fall below a floor. A parameter can be frozen for a run, with no challengers. A round is about 120 solves of a few minutes each and at most 120 pairs judged, fewer since identical
       schedules and dominance need no call: up to about 10 hours of judging on qwen3.8, about 5 on Haiku
     - **Before its results are trusted:** before the first real round, the audit tested with planted mistakes (known
       edits to schedules TinyScheg solved, each changing the audit's report as it should), and a known change
-      recovered (the loop started from a worse leader, likes share 0.1, climbs back); after it (moved there by the
+      recovered (the loop started from a worse leader, likes share 0.1, climbs back; it failed, see above); after it (moved there by the
       lean order, 2026-12-04), the worker panel run once on the hard tier's inputs at the defaults, reconciled with
       the audit (once per new tier, not each round); and the author's gut call on each round's decisions that moved
       the leader, on the calibration page (batch 3 is the first)
