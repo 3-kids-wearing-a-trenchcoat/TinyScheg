@@ -1,7 +1,7 @@
 # 0059. The rest target is owed to the shift just done
 
-**Status:** Proposed (drafted 2026-12-09). Would amend [ADR 0036](0036-rest-targets-from-the-input-convex-per-worker.md)
-(its decision 2: the target for the rest between two shifts is $\gamma$ times the mean of their lengths) and
+**Status:** Accepted (2026-12-09). Amends [ADR 0036](0036-rest-targets-from-the-input-convex-per-worker.md) (its
+decision 2: the target for the rest between two shifts is $\gamma$ times the mean of their lengths) and
 [ADR 0014](0014-exact-worst-rest-deficit.md) (each step's target in the worst possible shortfall).
 
 ## Context

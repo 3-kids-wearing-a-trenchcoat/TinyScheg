@@ -29,7 +29,7 @@ typical rest they share, [ADR 0058](decisions/0058-two-schedules-compared-agains
 step 3, tuning without supervision, started in the lean order of 2026-12-04: the hard tier and the test with
 planted mistakes on it done; the loop built, its test from a worse leader failed and its scoring tightened; the first
 real round done, 2026-12-09, moving shift share to 0.25; then the rest target owed to the shift just done, ADR 0059,
-proposed and coded before more rounds).
+accepted and coded before more rounds).
 
 ## Phase 1: Walking skeleton
 
@@ -840,7 +840,7 @@ folder outside the repository (git-ignored); moving any of it into the program's
       pass reconciling it with the audit (moved from before the first real round), and the rules written down
       (step 2)
     - [ ] **The rest target owed to the shift just done** ([ADR 0059](decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md),
-      proposed 2026-12-09; taken up from [Later](#later) before more rounds, since it changes what the weights tune):
+      accepted 2026-12-09; taken up from [Later](#later) before more rounds, since it changes what the weights tune):
       the model's target for a rest becomes gamma times the shift before it, as the author judges rest and the audit
       has since ADR 0051, instead of the mean of the two shifts around it (ADR 0036). The second round, from shift
       share 0.25, was started and then stopped on 2026-12-09 for it, its weights being tuned for the old target
@@ -850,7 +850,7 @@ folder outside the repository (git-ignored); moving any of it into the program's
           judge in all 4 answers, none lost
         * [x] The code: the one target function, its docstrings, and the tests of the old rule replaced (2026-12-09)
         * [x] The docs: the scoring explanation, the audit's note on it, the API reference, future work (2026-12-09)
-        * [ ] The ADR accepted by the author
+        * [x] The ADR accepted by the author (2026-12-09)
         * [ ] A fresh run from the leader under the new target, the loop's saved solves (kept by setting, not by
           target) archived first (`real-3`, 3 rounds, started 2026-12-09)
     - [ ] **More rounds,** then the loop moved into `tools/` once the author approves
@@ -968,9 +968,11 @@ Not scheduled; see [Future work](explanation/future-work.md) for each.
       with the audit; the author's rules written into [tuning](explanation/tuning.md) and an ADR. Also for later, not
       blocking: the judge's version 6, the dislike's exchange rate taken out of rules R and T, and batch 5's answers
       ([future work](explanation/future-work.md#phase-14s-lean-order-what-comes-after-the-first-real-round))
-- [ ] Input: symmetric preferences, one relation per pair of workers (liked, disliked or neither), leaving it to
+- [x] Input: symmetric preferences, one relation per pair of workers (liked, disliked or neither), leaving it to
       whoever writes the input to decide how to read one-sided feelings; floated by the author while reading cards
-      (2026-11-20). The audit meanwhile lets a dislike cancel the like it meets (ADR 0051)
+      (2026-11-20). **Decided against** (2026-12-09): preferences stay each worker's own; the graphical interface
+      shows conflicting pairs to whoever makes the schedule, and workers who must never share a shift (below) cover
+      the serious cases ([future work](explanation/future-work.md#symmetric-preferences))
 - [ ] A schedule that leaves the next period a worse schedule than another first period would (found 2026-11-14;
       one that leaves it no legal schedule is warned about since Phase 10, ADR 0042)
 - [x] Tuning: start the second period a whole number of days after the first, so that it covers the same hours of
@@ -981,8 +983,9 @@ Not scheduled; see [Future work](explanation/future-work.md) for each.
 - [ ] Time and post preferences
 - [ ] Forcing a specific worker into a specific shift (low priority)
 - [ ] Workers who must never share a shift, as a hard constraint for those who truly can't work together; dislikes
-      stay a preference (deferred by the author, 2026-12-04)
+      stay a preference (deferred by the author, 2026-12-04; planned for a first release, 2026-12-09)
 - [ ] Right-to-left spreadsheets
 - [ ] Docs: tutorials, generated API reference, publishing the site
-- [ ] An optional graphical interface, for people who don't use the command line
+- [ ] A graphical interface, for people who don't use the command line, alongside it: a condition for a first release
+      (the author, 2026-12-09), showing pairs of workers whose preferences conflict
 - [ ] Distribution needing no installation, run by clicking one obvious file (command line or GUI), for Windows and Linux, possibly macOS

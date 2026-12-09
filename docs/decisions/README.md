@@ -35,7 +35,7 @@ ADR that supersedes the old one.
 | [0011](0011-no-output-for-infeasible-inputs.md) | No output for infeasible inputs | Accepted |
 | [0012](0012-deterministic-path-independent-scoring.md) | Deterministic, path-independent scoring and output | Accepted, amended by [0027](0027-incremental-scoring-for-steering.md) |
 | [0013](0013-availability-weighted-workload.md) | Weight the workload penalty by availability | Accepted, amended by [0015](0015-normalize-workload-by-packable-maximum.md) and [0026](0026-workload-counts-shifts-and-hours.md) |
-| [0014](0014-exact-worst-rest-deficit.md) | Calculate the worst rest deficit exactly | Accepted, amended by [0036](0036-rest-targets-from-the-input-convex-per-worker.md) and [0038](0038-rests-count-only-available-time.md) |
+| [0014](0014-exact-worst-rest-deficit.md) | Calculate the worst rest deficit exactly | Accepted, amended by [0036](0036-rest-targets-from-the-input-convex-per-worker.md), [0038](0038-rests-count-only-available-time.md) and [0059](0059-the-rest-target-is-owed-to-the-shift-just-done.md) |
 | [0015](0015-normalize-workload-by-packable-maximum.md) | Normalize workload by each worker's packable maximum | Superseded by [0032](0032-flat-penalty-parts.md) |
 | [0016](0016-undo-through-change-records-on-the-call-stack.md) | Undo through change records on the call stack | Accepted |
 | [0017](0017-plain-forward-checking-and-pruning-on-ties.md) | Plain forward checking, and pruning on ties | Accepted |
@@ -57,7 +57,7 @@ ADR that supersedes the old one.
 | [0033](0033-pypy-for-development-runs.md) | PyPy for development runs; the code stays Python 3.11-compatible | Accepted |
 | [0034](0034-never-back-to-back.md) | A worker is never assigned back-to-back shifts, whatever the minimum rest | Accepted |
 | [0035](0035-search-progress-and-keeping-the-best-on-interrupt.md) | The search shows its progress, and Ctrl+C keeps the best schedule found so far | Accepted |
-| [0036](0036-rest-targets-from-the-input-convex-per-worker.md) | Rest targets derived from the input, for the rest between two shifts, with each worker's shortfall squared | Accepted, amended by [0038](0038-rests-count-only-available-time.md) |
+| [0036](0036-rest-targets-from-the-input-convex-per-worker.md) | Rest targets derived from the input, for the rest between two shifts, with each worker's shortfall squared | Accepted, amended by [0038](0038-rests-count-only-available-time.md) and [0059](0059-the-rest-target-is-owed-to-the-shift-just-done.md) |
 | [0037](0037-worst-rest-deficit-from-scratch-over-the-history.md) | Each worker's worst rest deficit counts every history slot they could have filled | Accepted |
 | [0038](0038-rests-count-only-available-time.md) | A rest counts only the time the worker was available | Accepted |
 | [0039](0039-default-weights-from-the-users-trade-offs.md) | Default weights from the user's trade-offs: likes : workload : rest = 0.45 : 1 : 0.25, neutral partner 0.44 | Accepted |
@@ -80,7 +80,7 @@ ADR that supersedes the old one.
 | [0056](0056-the-worker-panel-states-when-each-complaint-counts.md) | The worker panel states when each kind of complaint counts, and runs on Haiku | Accepted |
 | [0057](0057-avoidable-events-are-those-a-harmless-fix-removes.md) | Avoidable events are those a harmless fix removes, and avoidable hours short those it saves | Accepted |
 | [0058](0058-two-schedules-compared-against-the-typical-rest-they-share.md) | Two schedules of one input are compared against the typical rest they share | Accepted |
-| [0059](0059-the-rest-target-is-owed-to-the-shift-just-done.md) | The rest target is owed to the shift just done | Proposed |
+| [0059](0059-the-rest-target-is-owed-to-the-shift-just-done.md) | The rest target is owed to the shift just done | Accepted |
 
 ## Template
 

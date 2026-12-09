@@ -600,7 +600,7 @@ close to another forced shift).
 ## Workers who must never share a shift
 
 > [!WARNING]
-> **Not yet implemented.** Deferred 2026-12-04.
+> **Not yet implemented.** Deferred 2026-12-04; planned for a first release (the author, 2026-12-09).
 
 A dislike is a preference, weighed in the penalty: TinyScheg may still put two workers who dislike each other in one
 shift when keeping them apart would cost someone more elsewhere, for example a clearly worse rest or load. In the
@@ -696,7 +696,7 @@ tried; at $\sigma = 0$ it moves it. All 12 of that input's complaints with an ea
 ## A rest target judged by the shift before it
 
 > [!NOTE]
-> **Implemented** on 2026-12-09 ([ADR 0059](../decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md), proposed): taken up in Phase 14 before more tuning rounds, after a
+> **Implemented** on 2026-12-09 ([ADR 0059](../decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md)): taken up in Phase 14 before more tuning rounds, after a
 > measurement showed the mean target misses about twice as many hours short as it adds. Kept below as it was
 > written.
 
@@ -710,8 +710,8 @@ checked again and tuning.
 
 ## Symmetric preferences
 
-> [!WARNING]
-> **Not yet implemented.** Floated by the author on 2026-11-20.
+> [!NOTE]
+> **Decided against** on 2026-12-09. Floated by the author on 2026-11-20.
 
 Each worker lists whom they like and dislike, so feelings can be one-sided: on one card read by hand, Gray liked
 Casey, who disliked Gray. The scoring rates each side of a pair from its own lists, a dislike outweighing a like
@@ -720,6 +720,15 @@ Casey, who disliked Gray. The scoring rates each side of a pair from its own lis
 of workers one relation (liked, disliked or neither), leaving it to whoever writes the input to decide how to read
 one-sided feelings. That changes the input format, the scoring of partners (and its constants, such as
 `neutral_partner`), every benchmark input and the tuning.
+
+**Why not** (the author, 2026-12-09). The case it would settle, a like met by a dislike, is settled already: the
+scoring prices such a pair above a neutral one, and the audit lets the dislike cancel the like. What it would lose is
+the most common one-sided case, a like the other worker doesn't share: as a liked pair, the other worker would gain a
+like they never stated and miss it on every other shift; as neither, the first worker's wish is gone. It would also
+lose the difference between a mutual feeling and a one-sided one. Instead, whoever makes the schedule decides where
+it matters: the [graphical interface](#accessibility-for-non-technical-users) shows the pairs whose preferences
+conflict, so that either side can be edited, and [workers who must never share a shift](#workers-who-must-never-share-a-shift)
+cover those who truly can't work together, a relation that is naturally one per pair.
 
 ## The rest weight under the new audit
 
@@ -816,11 +825,14 @@ open: about half the generated 48-hour inputs took over half an hour to search, 
 ## Accessibility for non-technical users
 
 > [!WARNING]
-> **Not yet implemented.** Lowest priority: these are for once TinyScheg is finished and working, to make it usable
-> by people who don't work with the command line.
+> **Not yet implemented.** For once TinyScheg is finished and working, to make it usable by people who don't work
+> with the command line. The graphical interface is a condition for a first release (the author, 2026-12-09), since
+> few would use TinyScheg through the command line and input files.
 
-* **An optional graphical interface.** A GUI for people put off by the command line, alongside the command-line
-  interface rather than replacing it.
+* **A graphical interface.** A GUI for people put off by the command line, alongside the command-line interface
+  rather than replacing it. It shows the pairs of workers whose preferences conflict (one likes the other, who
+  dislikes them), so that whoever makes the schedule can decide how to read them
+  ([symmetric preferences](#symmetric-preferences), decided against).
 * **Simple distribution.** Per platform, something that needs no installation of Python or other dependencies, and
   can be used either from the command line or through the GUI. Windows and Linux versions, and possibly a macOS
   version. It needn't be a single file (the author, 2026-11-13), but a non-technical user must be able to just click one

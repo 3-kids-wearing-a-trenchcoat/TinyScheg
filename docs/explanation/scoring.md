@@ -312,7 +312,7 @@ worker, sums them up per worker, and adds up a convex function of each worker's 
 > [!NOTE]
 > **Implemented**, as below since 2026-11-14 ([ADR 0036](../decisions/0036-rest-targets-from-the-input-convex-per-worker.md)): the targets are derived from the input rather than set
 > by a rest factor chosen by hand, and each worker's total is squared; since 2026-12-09
-> ([ADR 0059](../decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md), proposed), a rest's target is owed to the shift just done. The provable properties this is meant to have are tests (`tests/test_rest_properties.py`).
+> ([ADR 0059](../decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md)), a rest's target is owed to the shift just done. The provable properties this is meant to have are tests (`tests/test_rest_properties.py`).
 
 Let $w \in W$ be some worker, and $A_t(w)$ all the slots $w$ is assigned to at iteration $t \in \mathbb{N}$.
 Let $A_t(w) = ( s_1, s_2 ,\dots , s_n)$ be ordered by **`DateTimeRange`**, meaning that for every

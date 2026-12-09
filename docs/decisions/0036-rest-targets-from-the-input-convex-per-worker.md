@@ -2,7 +2,8 @@
 
 **Status:** Accepted. Supersedes [ADR 0028](0028-rest-factor-default-2-5.md); amends
 [0014](0014-exact-worst-rest-deficit.md) (each step's target). Amended by [0038](0038-rests-count-only-available-time.md)
-(rests are counted in available time).
+(rests are counted in available time) and [0059](0059-the-rest-target-is-owed-to-the-shift-just-done.md) (decision 2:
+the target is owed to the shift just done).
 
 ## Context
 
