@@ -12,7 +12,7 @@ schedule, with schedules that follow on from earlier ones; Phases 8–12 made th
 on longer schedules; Phase 13 makes the development audit reliable, and only its last step, the docs, is left.
 Phase 14 tunes the scoring with the audit and a language-model judge applying the author's rules: the facts are
 checked, the rules and the judge calibrated far enough to start, and the first real round of tuning is done (shift
-share moved to 0.25), with more rounds running.
+share moved to 0.25); the rest target is being changed to the shift just done before more rounds.
 
 In detail: Phases 1–8 complete (Phase 8 on 2026-11-15); the penalty's parts made flat after Phase 7 ([ADR 0032](decisions/0032-flat-penalty-parts.md)); PyPy for development runs ([ADR 0033](decisions/0033-pypy-for-development-runs.md)); never back to back ([ADR 0034](decisions/0034-never-back-to-back.md)); Phase 9, parallel search, complete
 (2026-11-15); Phase 10, the defaults on long schedules, complete (2026-11-16); Phase 11, faster search through the
@@ -28,7 +28,8 @@ calls on batches 1 to 5 (some tentative), the audit's avoidable events counted a
 typical rest they share, [ADR 0058](decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md);
 step 3, tuning without supervision, started in the lean order of 2026-12-04: the hard tier and the test with
 planted mistakes on it done; the loop built, its test from a worse leader failed and its scoring tightened; the first
-real round done, 2026-12-09, moving shift share to 0.25; more rounds running).
+real round done, 2026-12-09, moving shift share to 0.25; then the rest target owed to the shift just done, ADR 0059,
+proposed and coded before more rounds).
 
 ## Phase 1: Walking skeleton
 
@@ -838,8 +839,20 @@ folder outside the repository (git-ignored); moving any of it into the program's
     - [ ] **After the first real round:** the worker panel once on the hard tier's inputs at the defaults, with the
       pass reconciling it with the audit (moved from before the first real round), and the rules written down
       (step 2)
-    - [ ] **More rounds,** then the loop moved into `tools/` once the author approves (the second round, from shift
-      share 0.25, started 2026-12-09)
+    - [ ] **The rest target owed to the shift just done** ([ADR 0059](decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md),
+      proposed 2026-12-09; taken up from [Later](#later) before more rounds, since it changes what the weights tune):
+      the model's target for a rest becomes gamma times the shift before it, as the author judges rest and the audit
+      has since ADR 0051, instead of the mean of the two shifts around it (ADR 0036). The second round, from shift
+      share 0.25, was started and then stopped on 2026-12-09 for it, its weights being tuned for the old target
+        * [x] Measured in the lab on schedules already solved: the mean misses about twice as many hours short as it
+          adds (hard tier, and 9 benchmark inputs mixing short and long shifts)
+        * [x] Solved at the leader with the new target: 6 of 12 comparisons identical, 3 won by dominance, 3 by the
+          judge in all 4 answers, none lost
+        * [x] The code: the one target function, its docstrings, and the tests of the old rule replaced (2026-12-09)
+        * [ ] The docs: the scoring explanation, the API reference, future work; then the ADR accepted by the author
+        * [ ] A fresh run from the leader under the new target, the loop's saved solves (kept by setting, not by
+          target) archived first
+    - [ ] **More rounds,** then the loop moved into `tools/` once the author approves
     - **Inputs: a hard tier** in `tools/benchmarks/generate.py`, after the hand-written harder input: 24 hours, then a
       second 24 hours with the first as its history; a gate around the clock with 2 slots (one needing a role) and a
       one-slot variation, a daytime desk of 8-hour shifts needing one role, and usually a 3-slot post for part of the
@@ -942,7 +955,8 @@ Not scheduled; see [Future work](explanation/future-work.md) for each.
       too (deferred 2026-11-14); since ADR 0051 (2026-11-20) the audit measures load in hours alone, so tuning can
       compare shift shares on the audit's own terms
 - [ ] Scoring: the rest target judged by the shift before a rest, as the audit does since ADR 0051 (2026-11-20),
-      instead of the mean of the two shifts around it (ADR 0036), if tuning shows the difference matters
+      instead of the mean of the two shifts around it (ADR 0036), if tuning shows the difference matters (taken up in
+      Phase 14's step 3 on 2026-12-09, [ADR 0059](decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md))
 - [ ] Tuning: the rest weight under the new audit: the defaults are dominated in `s3-candidates`' first periods by
       the same setting with a rest weight of 0.3 (better at rest, the same otherwise; found in Phase 13's step 4,
       2026-11-21)

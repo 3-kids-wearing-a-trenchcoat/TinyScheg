@@ -1,6 +1,6 @@
 """
-Provable properties of the rest part (ADR 0036), on small hand-built legal schedules. In each pair compared, every
-worker has the same shifts of each post, so the workload and likes parts are equal and only rest differs; the
+Provable properties of the rest part (ADR 0036, ADR 0059), on small hand-built legal schedules. In each pair compared,
+every worker has the same shifts of each post, so the workload and likes parts are equal and only rest differs; the
 schedule that rests its workers worse must cost more.
 """
 import datetime as dt
@@ -108,14 +108,15 @@ def test_a_long_shift_earns_its_rest() -> None:
     assert_only_rest_is_worse(better, worse)
 
 
-def test_the_same_two_shifts_cost_the_same_in_either_order() -> None:
-    # P1 works the middle patrol and one gate shift, 6 hours before it or 6 hours after it
+def test_the_rest_after_a_long_shift_is_owed_more_than_the_rest_before_it() -> None:
+    # ADR 0059: P1 works the middle patrol and one gate shift, 6 hours before it or 6 hours after it; the rest is owed
+    # to the shift just done, so 6 hours after the 8-hour patrol fall shorter than 6 hours after the 2-hour gate shift
     pairs = {1: "A", 6: "A", 2: "B", 7: "B", 3: "C", 8: "C", 4: "D", 9: "D", 5: "E", 10: "E"}
     patrols = ["P2", "P1", "P3"]
     before, after = penalties(patrols + list("ABCDEG"), TWO_HOUR_GATE_AND_PATROL, 24, 6,
                               {"gate": [(pairs | {0: "P1", 11: "G"})[index] for index in range(12)], "patrol": patrols},
                               {"gate": [(pairs | {0: "G", 11: "P1"})[index] for index in range(12)], "patrol": patrols})
-    assert before == after
+    assert_only_rest_is_worse(before, after)
 
 
 def test_the_same_shortfall_costs_more_on_one_worker_than_on_two() -> None:

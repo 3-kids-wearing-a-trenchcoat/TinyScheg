@@ -372,7 +372,7 @@ def rest_term(constants: ScoringConstants, worker: int, deficit: float) -> float
 def rest_deficit(constants: ScoringConstants, worker: int, earlier: int, later: int) -> float:
     """
     The hours by which the rest between two consecutive slots of a worker falls short of its target: gamma times the
-    mean of the two slots' lengths (ADR 0036). The rest counts only the time the worker was available: unavailable
+    earlier slot's length (ADR 0059). The rest counts only the time the worker was available: unavailable
     time is neither work nor rest (ADR 0038).
     :param constants: ScoringConstants
     :param worker: int, the worker's index

@@ -121,10 +121,11 @@ def test_the_same_shortfall_costs_more_on_one_worker_than_spread() -> None:
     assert one == pytest.approx(4 * rest_term(constants, 0, 2))
 
 
-def test_the_rest_target_is_the_mean_of_both_shifts() -> None:
-    # ADR 0036: the same two shifts get the same target in either order
-    assert rest_target(3, 2, 6) == rest_target(3, 6, 2) == 12
-    assert rest_target(3, 4, 4) == 12  # equal lengths: gamma times the length, as before
+def test_the_rest_target_is_owed_to_the_shift_just_done() -> None:
+    # ADR 0059: gamma times the earlier shift's length, whatever the later one
+    assert rest_target(3, 6, 2) == 18
+    assert rest_target(3, 2, 6) == 6
+    assert rest_target(3, 4, 4) == 12
 
 
 def test_unavailable_time_inside_a_rest_isnt_rest() -> None:

@@ -62,7 +62,7 @@ def brute_force(ranges: list[DateTimeRange], min_rest: float, factor: float,
             rests = [sum(1 for hour in range(int(hours(earlier.end - at(0))), int(hours(later.start - at(0))))
                          if not any(away.overlaps(span(hour, hour + 1)) for away in unavailable))
                      for earlier, later in pairs]
-            deficit = sum(max(0.0, factor * (hours(earlier.duration) + hours(later.duration)) / 2 - rest)
+            deficit = sum(max(0.0, factor * hours(earlier.duration) - rest)  # owed to the earlier shift (ADR 0059)
                           for (earlier, later), rest in zip(pairs, rests))
             largest_deficit = max(largest_deficit, deficit)
     return largest_deficit
@@ -73,8 +73,10 @@ def test_worst_deficit_by_hand() -> None:
     assert worst_deficit([span(0, 4), span(10, 14)], 6, 3) == 6
     assert worst_deficit([span(0, 4), span(10, 14)], 6, 1.5) == 0  # the target is met by the minimum rest
     assert worst_deficit([span(0, 4)], 6, 3) == 0                 # a single shift has no rest after it
-    # shifts of different lengths: the target is gamma times their mean length, 2 * (2 + 8) / 2 = 10 hours
-    assert worst_deficit([span(0, 2), span(8, 16)], 6, 2) == 4
+    # shifts of different lengths: the target is owed to the shift just done (ADR 0059): after the 8-hour shift,
+    # 2 * 8 = 16 hours, 10 short of 6; after the 2-hour one, 2 * 2 = 4 hours, met by the minimum rest
+    assert worst_deficit([span(0, 8), span(14, 16)], 6, 2) == 10
+    assert worst_deficit([span(0, 2), span(8, 16)], 6, 2) == 0
 
 
 def test_unavailable_hours_before_a_moment() -> None:

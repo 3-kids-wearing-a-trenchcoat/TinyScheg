@@ -281,15 +281,14 @@ def rest_factor(available: Sequence[float], slot_hours: Sequence[float]) -> floa
 
 def rest_target(rest_factor: float, earlier_hours: float, later_hours: float) -> float:
     """
-    The rest target between two consecutive shifts of a worker (ADR 0036): gamma times the mean of their lengths, so
-    that each shift sits in the middle of its share of free time, and the same two shifts cost the same in either
-    order
+    The rest target between two consecutive shifts of a worker (ADR 0059, amending ADR 0036): gamma times the earlier
+    shift's length, so that the rest is owed to the shift just done, whatever the shift after it
     :param rest_factor: gamma
     :param earlier_hours: the earlier shift's length in hours
-    :param later_hours: the later shift's length in hours
+    :param later_hours: the later shift's length in hours (unused: kept so that every caller names both shifts)
     :return: the target, in hours
     """
-    return rest_factor * (earlier_hours + later_hours) / 2
+    return rest_factor * earlier_hours
 
 
 def slot_load(slot_hours: float, mean_hours: float, shift_share: float) -> float:
@@ -310,7 +309,7 @@ def worst_deficit(ranges: Sequence[DateTimeRange], min_rest: float, rest_factor:
     The largest total rest deficit a worker could have, over any legal sequence of the given time ranges
     :param ranges: the distinct time ranges of the slots in the worker's domain, sorted
     :param min_rest: the minimum rest between two shifts, in hours (on the clock: which sequences are legal)
-    :param rest_factor: gamma; the target for the rest between two shifts is gamma times their mean length
+    :param rest_factor: gamma; the target for the rest between two shifts is gamma times the earlier one's length
     :param unavailable: the worker's unavailability, sorted; a rest counts only the time they're available (ADR 0038)
     :return: M_w: the heaviest path through the ranges, each step weighted by the deficit it causes (ADR 0014)
     """
