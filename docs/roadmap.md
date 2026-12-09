@@ -11,7 +11,8 @@ When something is deferred, it goes both into [Later](#later) here and into
 schedule, with schedules that follow on from earlier ones; Phases 8–12 made the search faster and checked its defaults
 on longer schedules; Phase 13 makes the development audit reliable, and only its last step, the docs, is left.
 Phase 14 tunes the scoring with the audit and a language-model judge applying the author's rules: the facts are
-checked, the rules and the judge calibrated far enough to start, and the first real round of tuning is running.
+checked, the rules and the judge calibrated far enough to start, and the first real round of tuning is done (shift
+share moved to 0.25), with more rounds running.
 
 In detail: Phases 1–8 complete (Phase 8 on 2026-11-15); the penalty's parts made flat after Phase 7 ([ADR 0032](decisions/0032-flat-penalty-parts.md)); PyPy for development runs ([ADR 0033](decisions/0033-pypy-for-development-runs.md)); never back to back ([ADR 0034](decisions/0034-never-back-to-back.md)); Phase 9, parallel search, complete
 (2026-11-15); Phase 10, the defaults on long schedules, complete (2026-11-16); Phase 11, faster search through the
@@ -22,12 +23,12 @@ panel, [ADR 0052](decisions/0052-a-worker-panel-as-a-check-on-the-audit.md); ste
 from the lab, [ADR 0056](decisions/0056-the-worker-panel-states-when-each-complaint-counts.md), done 2026-11-30;
 step 6, the docs, next); Phase 14, tuning with the audit and a judge, started (2026-12-01; step 1, facts on harder
 inputs, done; step 2, calibrating the rules and the judge, far enough to start: the judge's fifth version, the author's
-calls on batches 1 to 4 (some tentative), the audit's avoidable events counted as those a harmless fix removes,
+calls on batches 1 to 5 (some tentative), the audit's avoidable events counted as those a harmless fix removes,
 [ADR 0057](decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md), and two schedules compared against the
 typical rest they share, [ADR 0058](decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md);
 step 3, tuning without supervision, started in the lean order of 2026-12-04: the hard tier and the test with
 planted mistakes on it done; the loop built, its test from a worse leader failed and its scoring tightened; the first
-real round running, 2026-12-08).
+real round done, 2026-12-09, moving shift share to 0.25; more rounds running).
 
 ## Phase 1: Walking skeleton
 
@@ -782,8 +783,10 @@ folder outside the repository (git-ignored); moving any of it into the program's
       written: a 3.8-hour load excess is worth cutting the most aggrieved worker's 15 hours short to 8. And kept P
       as it is, counting as close the weak call it goes against. Both are tentative, and may change with tuning's
       results
-    - [ ] **Batch 5:** the two pairs comparing the first period at shift share 0 with another setting, asked again on
-      the lists of ADR 0058, since the author's calls on them were made before it (uploaded 2026-12-04). Not blocking
+    - [x] **Batch 5:** the two pairs comparing the first period at shift share 0 with another setting, asked again on
+      the lists of ADR 0058, since the author's calls on them were made before it (uploaded 2026-12-04; answered
+      2026-12-09: both now decided by dominance, and the author's calls, the judge and dominance agree on each, the
+      defaults over shift share 0 and rest share 0.5 over shift share 0)
     - [ ] **The judge, version 6** (approved by the author for later, 2026-12-04): the dislike's exchange rate taken
       out of the text of rules R and T ("a dislike worth about one short rest"), where version 5 only says that P
       replaces them; Haiku still used the rate in 4 answers. To consider with it: the judge's leaning towards one
@@ -823,14 +826,19 @@ folder outside the repository (git-ignored); moving any of it into the program's
           loop may move it
         * **Not run again:** the loop's scoring was tightened instead (2026-12-08, the author's go): dominance first,
           the judge asked twice each way round, and parameters that can be frozen for a run (below)
-    - [ ] **The first real round,** from the defaults, with the author's gut call on its decisions that moved the
-      leader (started 2026-12-08 with shift share frozen, before the author's answer on hours: 72 comparisons, 49 of
-      them identical schedules, 6 decided by dominance, 17 for the judge; a second round queued after it, from its
-      leader, with shift share free)
+    - [x] **The first real round,** from the defaults, with the author's gut call on its decisions that moved the
+      leader (2026-12-08 and 2026-12-09). Run first with shift share frozen, before the author's answer on hours: 72
+      comparisons, 49 of them identical schedules, 6 decided by dominance, 17 for the judge; no challenger qualified
+      (likes share lost both ways, so the defaults' is near its best). Then again with shift share free, reusing the
+      judge's answers on the same pairs: **shift share 0.25 won 2 to 0** (one by dominance, one by the judge in all 4
+      answers) and became the leader. The author's gut call on the judge's decision (batch 6, 2026-12-09): the same
+      schedule, and clearly better rather than weakly, since it is better on load and rest at the cost of one missing
+      like
     - [ ] **After the first real round:** the worker panel once on the hard tier's inputs at the defaults, with the
       pass reconciling it with the audit (moved from before the first real round), and the rules written down
       (step 2)
-    - [ ] **More rounds,** then the loop moved into `tools/` once the author approves
+    - [ ] **More rounds,** then the loop moved into `tools/` once the author approves (the second round, from shift
+      share 0.25, started 2026-12-09)
     - **Inputs: a hard tier** in `tools/benchmarks/generate.py`, after the hand-written harder input: 24 hours, then a
       second 24 hours with the first as its history; a gate around the clock with 2 slots (one needing a role) and a
       one-slot variation, a daytime desk of 8-hour shifts needing one role, and usually a 3-slot post for part of the
