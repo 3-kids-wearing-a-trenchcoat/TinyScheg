@@ -786,7 +786,8 @@ folder outside the repository (git-ignored); moving any of it into the program's
     - [x] **Batch 5:** the two pairs comparing the first period at shift share 0 with another setting, asked again on
       the lists of ADR 0058, since the author's calls on them were made before it (uploaded 2026-12-04; answered
       2026-12-09: both now decided by dominance, and the author's calls, the judge and dominance agree on each, the
-      defaults over shift share 0 and rest share 0.5 over shift share 0)
+      defaults over shift share 0 and rest share 0.5 over shift share 0, both the other way from the author's calls
+      made before ADR 0058)
     - [ ] **The judge, version 6** (approved by the author for later, 2026-12-04): the dislike's exchange rate taken
       out of the text of rules R and T ("a dislike worth about one short rest"), where version 5 only says that P
       replaces them; Haiku still used the rate in 4 answers. To consider with it: the judge's leaning towards one
