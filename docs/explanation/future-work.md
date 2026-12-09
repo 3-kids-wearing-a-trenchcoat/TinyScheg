@@ -674,7 +674,8 @@ spreading shifts out to rest; of two workers like those below, the one who worke
 and even when that was unavoidable it has to count, so that it can be made up for later.
 
 The rest part ([ADR 0036](../decisions/0036-rest-targets-from-the-input-convex-per-worker.md)) gives each rest a
-target in proportion to the two shifts around it, and nothing for rest beyond it. In tight schedules the target
+target in proportion to the two shifts around it (since [ADR 0059](../decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md), to the shift just done), and nothing for
+rest beyond it. In tight schedules the target
 between two short shifts sits at or near the minimum rest (between two 2-hour shifts, 6 hours, the minimum itself, on
 `sweep_02`; 6.85 on `sweep_11`), so there rest can't keep short shifts apart, and with hours alone nothing else does.
 On `sweep_11` over two days, $\sigma = 0$ gave one worker five 2-hour shifts (10 hours) with rests of 6–8 hours, and
@@ -694,10 +695,12 @@ tried; at $\sigma = 0$ it moves it. All 12 of that input's complaints with an ea
 
 ## A rest target judged by the shift before it
 
-> [!WARNING]
-> **Not yet implemented.** Deferred on 2026-11-20.
+> [!NOTE]
+> **Implemented** on 2026-12-09 ([ADR 0059](../decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md), proposed): taken up in Phase 14 before more tuning rounds, after a
+> measurement showed the mean target misses about twice as many hours short as it adds. Kept below as it was
+> written.
 
-The scoring's rest target is in proportion to the mean length of the two shifts around a rest
+The scoring's rest target was in proportion to the mean length of the two shifts around a rest
 ([ADR 0036](../decisions/0036-rest-targets-from-the-input-convex-per-worker.md)). Since
 [ADR 0051](../decisions/0051-the-audit-after-reading-cards-by-hand.md), the audit judges a rest by the shift before it
 alone: the author expects the rest after a shift twice as long to be twice as long, and doesn't count a rest as short

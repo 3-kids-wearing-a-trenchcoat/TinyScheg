@@ -120,8 +120,8 @@ load is never scaled up, so that pair isn't compared.
   ([ADR 0051](../decisions/0051-the-audit-after-reading-cards-by-hand.md)): a rest after a shift twice as long has to
   be twice as long to be as good. With shifts of equal length, it's just the rest. 6 hours after a 12-hour shift is
   shorter than 6 hours after a 2-hour one, and 10 hours after a 2-hour shift is longer than 8 hours after a 2-hour
-  one, whatever shift follows. (The scoring's rest target uses the mean of the two shifts around a rest,
-  [ADR 0036](../decisions/0036-rest-targets-from-the-input-convex-per-worker.md).)
+  one, whatever shift follows. (The scoring's rest target is owed to the shift just done too, since
+  [ADR 0059](../decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md); before, it used the mean of the two shifts around a rest, [ADR 0036](../decisions/0036-rest-targets-from-the-input-convex-per-worker.md).)
 * **Compared with the schedule's typical rest** ([ADR 0054](../decisions/0054-rest-against-the-typical-rest.md)).
   * The typical rest is the median of every worker's rests in the schedule, each per hour of the shift before it.
   * Each rest shorter than the typical rest, per hour of the shift before it, is an event.

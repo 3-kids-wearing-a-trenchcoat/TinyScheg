@@ -91,12 +91,14 @@ The total load of all slots equals their total hours.
 
 ### `rest_factor(available, slot_hours) -> float` and `rest_target(rest_factor, earlier_hours, later_hours) -> float`
 
-The rest factor and the rest targets ([ADR 0036](../../decisions/0036-rest-targets-from-the-input-convex-per-worker.md)):
+The rest factor and the rest targets ([ADR 0036](../../decisions/0036-rest-targets-from-the-input-convex-per-worker.md),
+[ADR 0059](../../decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md)):
 
 * `rest_factor` — $\gamma = (\sum \text{available} - H) / H$, $H$ the total of `slot_hours`: the schedule's free
   hours per hour of work. 0 if there are no slots.
 * `rest_target` — the target for the rest between two consecutive shifts of a worker,
-  $\gamma \cdot (\text{earlier} + \text{later}) / 2$: the same two shifts get the same target in either order.
+  $\gamma \cdot \text{earlier}$: owed to the shift just done, whatever the later one (`later_hours` is unused, so that
+  every caller names both shifts).
 
 ### `unavailable_before(unavailable, moment) -> float`
 

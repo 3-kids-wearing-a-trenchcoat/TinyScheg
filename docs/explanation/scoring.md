@@ -299,8 +299,8 @@ while worker B gets very spread-out shifts.
 
 That said, rest periods shouldn't necessarily all be made as similar as possible, especially in an asynchronous
 schedule. An ideal rest period following a 3-hour shift can and should be shorter than one following a 4-hour (or
-longer) shift. (Since [ADR 0036](../decisions/0036-rest-targets-from-the-input-convex-per-worker.md), a rest's target comes from both shifts around it, so that the same two shifts cost the
-same in either order: a rest next to a longer shift should be longer, whichever side it's on.)
+longer) shift. (Since [ADR 0059](../decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md), a rest's target is owed to the shift just done: the rest after a shift twice as long
+should be twice as long, whatever shift follows. [ADR 0036](../decisions/0036-rest-targets-from-the-input-convex-per-worker.md) had it come from both shifts around it.)
 A rest period longer than the ideal doesn't need to be penalized either, since the main problem with an overly long
 rest period is the risk of it coming at the expense of someone else — and that is already reflected as a shorter
 rest for that someone else. If it's possible to give worker X extra rest without it coming at someone's expense, X
@@ -311,8 +311,8 @@ worker, sums them up per worker, and adds up a convex function of each worker's 
 
 > [!NOTE]
 > **Implemented**, as below since 2026-11-14 ([ADR 0036](../decisions/0036-rest-targets-from-the-input-convex-per-worker.md)): the targets are derived from the input rather than set
-> by a rest factor chosen by hand, a rest's target comes from both shifts around it, and each worker's total is
-> squared. The provable properties this is meant to have are tests (`tests/test_rest_properties.py`).
+> by a rest factor chosen by hand, and each worker's total is squared; since 2026-12-09
+> ([ADR 0059](../decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md), proposed), a rest's target is owed to the shift just done. The provable properties this is meant to have are tests (`tests/test_rest_properties.py`).
 
 Let $w \in W$ be some worker, and $A_t(w)$ all the slots $w$ is assigned to at iteration $t \in \mathbb{N}$.
 Let $A_t(w) = ( s_1, s_2 ,\dots , s_n)$ be ordered by **`DateTimeRange`**, meaning that for every
@@ -335,20 +335,22 @@ where $u_w(t_1, t_2)$ is how many hours of $w$'s unavailability fall between $t_
 neither work nor rest, as in the workload part, whatever the reason for it: a rest spanning an absence is judged by
 the time available around it. (The hard minimum rest stays on the clock.)
 
-and, for $i \neq n$, the **rest target** between $s_i$ and $s_{i+1}$: the mean of the two shifts' durations times
-the **rest factor** $\gamma$,
+and, for $i \neq n$, the **rest target** between $s_i$ and $s_{i+1}$: the duration of the shift just done, $s_i$,
+times the **rest factor** $\gamma$,
 
 $$
-r(s_i) = \gamma \cdot \frac{|s_i| + |s_{i+1}|}{2}, \qquad \gamma = \frac{\sum_{w \in W} \mathrm{av}_w - H}{H}
+r(s_i) = \gamma \cdot |s_i|, \qquad \gamma = \frac{\sum_{w \in W} \mathrm{av}_w - H}{H}
 $$
 
 where $H = \sum_{s \in S} |s|$ is the total length of all slots. $\gamma$ is the schedule's free hours per hour of
 work, derived from the input (over the whole schedule, history included,
 [ADR 0031](../decisions/0031-history-as-the-filled-part-of-one-schedule.md)) rather than chosen: since fair shares
 of work are proportional to availability, it's every worker's free time divided by their fair share, so a worker
-who works their share, spread evenly, gets exactly their share of free time around each shift. Each shift sits in
-the middle of its share, half before it and half after; nothing is assumed about which side of a shift its demand
-falls on. With every shift the same length, the target is $\gamma \cdot |s_i|$; on the example, $\gamma \approx 3.46$.
+who works their share, spread evenly, gets exactly their share of free time around each shift. The rest is owed to
+the shift just done, whatever shift follows ([ADR 0059](../decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md)): the author judges rest that way, as the audit does
+([ADR 0051](../decisions/0051-the-audit-after-reading-cards-by-hand.md)), which assumes a shift's demand falls after it.
+So a long shift followed by a short one asks for more rest than the same two the other way round, and the rest
+before a long shift is asked for no more than the shift before it is owed. On the example, $\gamma \approx 3.46$.
 
 (All time periods are in hours.)
 
@@ -554,6 +556,8 @@ the corrections were confirmed on 2026-11-11:
    ("shift length times $\gamma$") and the normalization already intended. The same typo appeared in the derivation
    of $d_m(s)$. *Changed on 2026-11-14* ([ADR 0036](../decisions/0036-rest-targets-from-the-input-convex-per-worker.md)):
    the target is now $\gamma$ times the mean of the two shifts around the rest, with $\gamma$ derived from the input.
+   *Changed again on 2026-12-09* ([ADR 0059](../decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md)): $\gamma \cdot |s_i|$ again, owed to the shift just done, with $\gamma$
+   still derived from the input.
 2. **Workload weighting.** The penalty was the unweighted $\sum \varphi(h_t(w_i))$, which isn't minimized by equal
    workloads when availabilities differ. It's now weighted by availability; see
    [ADR 0013](../decisions/0013-availability-weighted-workload.md).

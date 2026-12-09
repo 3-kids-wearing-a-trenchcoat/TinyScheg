@@ -849,9 +849,10 @@ folder outside the repository (git-ignored); moving any of it into the program's
         * [x] Solved at the leader with the new target: 6 of 12 comparisons identical, 3 won by dominance, 3 by the
           judge in all 4 answers, none lost
         * [x] The code: the one target function, its docstrings, and the tests of the old rule replaced (2026-12-09)
-        * [ ] The docs: the scoring explanation, the API reference, future work; then the ADR accepted by the author
+        * [x] The docs: the scoring explanation, the audit's note on it, the API reference, future work (2026-12-09)
+        * [ ] The ADR accepted by the author
         * [ ] A fresh run from the leader under the new target, the loop's saved solves (kept by setting, not by
-          target) archived first
+          target) archived first (`real-3`, 3 rounds, started 2026-12-09)
     - [ ] **More rounds,** then the loop moved into `tools/` once the author approves
     - **Inputs: a hard tier** in `tools/benchmarks/generate.py`, after the hand-written harder input: 24 hours, then a
       second 24 hours with the first as its history; a gate around the clock with 2 slots (one needing a role) and a
