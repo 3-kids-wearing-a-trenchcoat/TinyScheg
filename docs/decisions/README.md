@@ -80,6 +80,7 @@ ADR that supersedes the old one.
 | [0056](0056-the-worker-panel-states-when-each-complaint-counts.md) | The worker panel states when each kind of complaint counts, and runs on Haiku | Accepted |
 | [0057](0057-avoidable-events-are-those-a-harmless-fix-removes.md) | Avoidable events are those a harmless fix removes, and avoidable hours short those it saves | Accepted |
 | [0058](0058-two-schedules-compared-against-the-typical-rest-they-share.md) | Two schedules of one input are compared against the typical rest they share | Accepted |
+| [0059](0059-the-rest-target-is-owed-to-the-shift-just-done.md) | The rest target is owed to the shift just done | Proposed |
 
 ## Template
 

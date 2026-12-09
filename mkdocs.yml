@@ -117,6 +117,7 @@ nav:
       - 0056 The worker panel states when each complaint counts: decisions/0056-the-worker-panel-states-when-each-complaint-counts.md
       - 0057 Avoidable events are those a harmless fix removes: decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md
       - 0058 Two schedules compared against a shared typical rest: decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md
+      - 0059 The rest target is owed to the shift just done: decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md
 
 markdown_extensions:
   - admonition
