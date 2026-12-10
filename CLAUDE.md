@@ -8,15 +8,16 @@ The core approach is to treat scheduling as a **constraint satisfaction problem 
 (penalty) system** that quantifies how good a (partial) schedule is. The score is monotone along the search, which
 allows pruning partial assignments that are guaranteed to be no better than the best complete schedule found so far.
 
-Input is a YAML file (see `exampleInput.yml`), output is planned to be a time-by-post grid written as CSV, XLSX or
-ODS (see `docs/reference/output-format.md`).
+Input is a YAML file (see `exampleInput.yml`), output is a time-by-post grid written as CSV, XLSX or ODS
+(see `docs/reference/output-format.md`).
 
 ## Project Status
 * The project has been developed on-and-off over several years and through several iterations
   (an earlier Java version existed and was deleted from the repository on 2025-10-21).
   The current iteration is Python, started October 2025.
-* The code is **partially implemented, has never been run end-to-end and contains known bugs.**
-  Do not assume existing code is correct; when relying on a piece of existing code, verify it first.
+* The code runs end to end and is covered by tests: after an audit found bugs throughout (2026-11-10), it was
+  rebuilt module by module. It isn't released yet; `docs/roadmap.md` lists what's left before version 1.0.
+  Tests don't cover everything, so still verify a piece of existing code before relying on it.
 * The design reflects the plans made so far. These plans are **open to revision** — they are a starting point, not a
   commitment.
 
