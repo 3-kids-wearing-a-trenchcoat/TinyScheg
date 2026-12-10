@@ -35,10 +35,9 @@ minimum rest.
 * **Sharing a shift** means what it means for likes and dislikes: holding two slots of the same shift (the same post
   at the same time). Two workers at different posts at the same time don't share a shift.
 * **Checks on the input,** with the other rules spanning several entries: every name in `never_with` is another
-  existing worker, not the worker themselves; and a worker can't both like someone and name them in `never_with`.
-  Disliking someone named in `never_with` is allowed, though it changes nothing, since they never share a shift. A
-  worker liking someone who names them in `never_with` is allowed too: like a like met by a dislike, it's one-sided
-  feelings, for whoever makes the schedule to see.
+  existing worker, not the worker themselves.
+* **It overrides likes and dislikes between the pair** (the author, 2026-12-10). Either may like or dislike the
+  other, in either direction, and it's no error; it just stops counting, since they never share a shift.
 * **The new period only.** With a [history](0031-history-as-the-filled-part-of-one-schedule.md), the constraint
   applies to the new period's shifts. A history shift is what happened, even if the pair shared it before the
   constraint was added, and isn't a violation.
@@ -55,19 +54,24 @@ minimum rest.
 * **Everywhere a schedule's legality is checked:** the independent schedule checker reports a pair sharing a shift
   in the new period as a violation, and the audit's search for fixes, which has its own legality check, never
   proposes a change that puts such a pair together.
+* **In the audit,** a like between the pair doesn't count, as a like met by a dislike doesn't
+  ([ADR 0051](0051-the-audit-after-reading-cards-by-hand.md)). Otherwise a worker whose only liked worker is one they
+  must never share a shift with would have a missing like on every shift, which no change could remove. A dislike
+  between them can't give a grievance, since they never share a shift.
 
 ## Consequences
 
 * Two workers who must be kept apart are, by the search itself, with no editing afterwards. The constraint can make
   an input unsolvable; the likeliest way, a shift only the pair can staff together, is named before the search, and
   any other is left to the search's report of where it got stuck.
-* The penalty doesn't change: a pair that never shares a shift never adds a like or a dislike to it. A pair named in
-  `never_with` is still in the scoring's constants, which only ever see fewer options in the search, so its bounds
-  stay valid.
+* The penalty doesn't change: a like or a dislike counts only between workers sharing a shift, so between the pair
+  they're overridden with no change to the scoring. The pair's preferences are still in the scoring's constants,
+  which only ever see fewer options in the search, so its bounds stay valid.
 * The search prunes more on inputs that use it (the pair's partners removed early); inputs that don't are unaffected,
   apart from an empty check per assignment.
 * The warning that the next period has no legal schedule
   ([ADR 0042](0042-warn-when-the-next-period-cant-be-filled.md)) includes the constraint, since it searches the same
   problem a period later.
-* The graphical interface edits `never_with` on each worker, and can show it on both workers of the pair.
+* The graphical interface edits `never_with` on each worker, and can show it on both workers of the pair; a like or
+  dislike between them needn't be shown among the conflicting preferences, since it doesn't count.
 * Inputs written before this decision are unchanged: `never_with` is optional.

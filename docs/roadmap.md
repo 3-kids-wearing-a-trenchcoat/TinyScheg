@@ -954,12 +954,12 @@ on 2026-12-10; the details of each step are still open.
 - [ ] **2. Workers who must never share a shift,** as a hard constraint
       ([future work](explanation/future-work.md#workers-who-must-never-share-a-shift)), before the interface, which
       edits it; the only change to the search:
-    - [x] The design, agreed with the author (2026-12-10): `never_with` on each worker, always mutual, the new period
-      only, a check per shift before the search
+    - [x] The design, agreed with the author (2026-12-10): `never_with` on each worker, always mutual, overriding
+      likes and dislikes between the pair, the new period only, a check per shift before the search
     - [x] The ADR proposed ([ADR 0061](decisions/0061-workers-who-must-never-share-a-shift.md), 2026-12-10)
     - [ ] The ADR accepted by the author
     - [ ] The code, after the author's go: the input and its validation, the search's forward checking, the check
-      before the search, the schedule checker, the audit's fixes; their tests
+      before the search, the schedule checker, the audit's fixes and likes; their tests
     - [ ] The docs: the input format, the CSP formulation, the search, infeasibility, the audit, future work
 - [ ] **3. Platform checks,** before the interface and the packaging are chosen:
     - [ ] The parallel search's start-up where processes are spawned (Windows, macOS), measured on Linux by forcing
