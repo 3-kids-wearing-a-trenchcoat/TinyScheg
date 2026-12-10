@@ -1,7 +1,8 @@
 # 0039. Default weights from the user's trade-offs: likes : workload : rest = 0.45 : 1 : 0.25, neutral partner 0.44
 
 **Status:** Accepted. Amends [0032](0032-flat-penalty-parts.md) (the default weights) and
-[0022](0022-scoring-parameters-with-defaults-and-input-overrides.md) (the default neutral partner).
+[0022](0022-scoring-parameters-with-defaults-and-input-overrides.md) (the default neutral partner). Amended by
+[0060](0060-default-shift-share-0-25.md) (the default shift share).
 
 ## Context
 

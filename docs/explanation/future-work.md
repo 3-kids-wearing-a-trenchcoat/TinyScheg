@@ -776,9 +776,10 @@ real round. Two things planned before the first real round now come after it, an
   built yet). It checks the audit's facts on the new inputs
   ([ADR 0052](../decisions/0052-a-worker-panel-as-a-check-on-the-audit.md)). The audit has held up on the hand-written
   harder input, under the panel (no false claims) and the test with planted mistakes, so the first round goes ahead
-  without it; the panel then checks the facts the rounds were decided on. Started on 2026-12-10 at shift share 0.25,
-  the setting tuning proposes as the new default ([ADR 0060](../decisions/0060-default-shift-share-0-25.md)), rather
-  than at the defaults.
+  without it; the panel then checks the facts the rounds were decided on. **Done** on 2026-12-10 at shift share 0.25,
+  the new default ([ADR 0060](../decisions/0060-default-shift-share-0-25.md)), rather than at the old defaults: no
+  false claim about another worker, no grievance the audit misses, and every difference from the audit accounted for
+  by the audit's rules (the results are in the ADR).
 * **The author's rules written down,** in [what "better" means](tuning.md#what-better-means) and an ADR. Calibration
   added rules (V, W and P) and settled some questions only tentatively: a cycle among three of the author's calls,
   settled for W as written, and P kept against one weak call. Written down after a real round, tuning's results can

@@ -1,7 +1,7 @@
 # 0060. Default shift share 0.25
 
-**Status:** Proposed. Once accepted, it amends [0039](0039-default-weights-from-the-users-trade-offs.md) (the default
-shift share, which stayed 0.5 there).
+**Status:** Accepted (2026-12-10). Amends [0039](0039-default-weights-from-the-users-trade-offs.md) (the default shift
+share, which stayed 0.5 there).
 
 ## Context
 
@@ -54,7 +54,16 @@ The evidence:
 * Every schedule in these comparisons was proven the best within 10 minutes.
 * The author's trade-offs hold as before (`tests/test_default_tradeoffs.py`), with the same costs: they're priced for
   an average shift, where the shift share changes nothing.
-* The worker panel on the hard tier at 0.25 (running on 2026-12-10) is to be added here before this ADR is accepted.
+* **The worker panel** ([ADR 0052](0052-a-worker-panel-as-a-check-on-the-audit.md)) on the hard tier at 0.25
+  (2026-12-10: a language model playing each of the 262 workers of the 18 schedules) raised 479 of the 484 complaints
+  the schedules' facts support, made no false claim about another worker, and raised 10 that the facts don't support.
+  Checked against the audit, it found no grievance the audit misses. Where the two differ, the audit's own rules
+  account for it: 62 rests at or above the typical rest, which the panel's instructions count when others got more
+  rest per hour, but the audit doesn't; 117 loads that the audit doesn't count, 96 of them above the worker's own share
+  by less than half a shift, which the audit rounds away, and 21 above some peers but not above the worker's own share;
+  and 7 missing likes, which differ because the audit doesn't count a like of a worker who dislikes back, and the panel,
+  seeing only each worker's own preferences, can't know that. One thing a schedule maker might ask about: in
+  `hard_09`'s first period, one worker available for 12 hours works none, as at 0.5.
 
 ## Consequences
 

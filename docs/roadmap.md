@@ -13,7 +13,7 @@ on longer schedules; Phase 13 makes the development audit reliable, and only its
 Phase 14 tunes the scoring with the audit and a language-model judge applying the author's rules: the facts are
 checked, the rules and the judge calibrated far enough to start, and the first real round of tuning moved shift
 share to 0.25; with the rest target changed to the shift just done, three more rounds found nothing better, so 0.25
-is proposed as the new default.
+is the new default, the worker panel having found no grievance the audit misses at it.
 
 In detail: Phases 1–8 complete (Phase 8 on 2026-11-15); the penalty's parts made flat after Phase 7 ([ADR 0032](decisions/0032-flat-penalty-parts.md)); PyPy for development runs ([ADR 0033](decisions/0033-pypy-for-development-runs.md)); never back to back ([ADR 0034](decisions/0034-never-back-to-back.md)); Phase 9, parallel search, complete
 (2026-11-15); Phase 10, the defaults on long schedules, complete (2026-11-16); Phase 11, faster search through the
@@ -31,8 +31,8 @@ step 3, tuning without supervision, started in the lean order of 2026-12-04: the
 planted mistakes on it done; the loop built, its test from a worse leader failed and its scoring tightened; the first
 real round done, 2026-12-09, moving shift share to 0.25; then the rest target owed to the shift just done, ADR 0059,
 accepted and coded before more rounds; `real-3`'s three rounds under it found no better setting, 2026-12-10, and on
-the held-back inputs 0.25 won 2 and lost 1; [ADR 0060](decisions/0060-default-shift-share-0-25.md), the new default
-shift share, proposed; the worker panel on the hard tier running).
+the held-back inputs 0.25 won 2 and lost 1; the worker panel on the hard tier at 0.25 found no grievance the audit
+misses; [ADR 0060](decisions/0060-default-shift-share-0-25.md), the new default shift share, accepted).
 
 ## Phase 1: Walking skeleton
 
@@ -850,6 +850,11 @@ folder outside the repository (git-ignored); moving any of it into the program's
       it with the audit (moved from before the first real round), and the rules written down (step 2). The panel runs
       at shift share 0.25 rather than the defaults, the setting proposed as the new default (2026-12-10: Haiku at
       medium effort, every worker of the 18 schedules, 262 in all)
+        * [x] The panel and the pass reconciling it with the audit (2026-12-10): 479 of the 484 complaints the facts
+          support raised, no false claim about another worker, no grievance the audit misses; where they differ, the
+          audit's rules account for it (rests at the typical rest, load under half a shift over, likes of a worker who
+          dislikes back). Details in [ADR 0060](decisions/0060-default-shift-share-0-25.md)
+        * [ ] The rules written down (step 2)
     - [x] **The rest target owed to the shift just done** ([ADR 0059](decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md),
       accepted 2026-12-09; taken up from [Later](#later) before more rounds, since it changes what the weights tune):
       the model's target for a rest becomes gamma times the shift before it, as the author judges rest and the audit
@@ -874,12 +879,12 @@ folder outside the repository (git-ignored); moving any of it into the program's
       preferred the defaults in the first period (all 4 answers) and in 3 of 4 answers in the second (unsteady, so
       even): 2 won, 1 lost. The author, asked on both `hard_06` pairs (batch 7, both weakly), preferred 0.25; on
       pairs this close, the author holds the judge's call more reliable than a quick look
-    - [ ] **The new default shift share 0.25** ([ADR 0060](decisions/0060-default-shift-share-0-25.md)):
+    - [x] **The new default shift share 0.25** ([ADR 0060](decisions/0060-default-shift-share-0-25.md)):
         * [x] The ADR proposed (2026-12-10)
-        * [ ] The worker panel's result added to it
+        * [x] The worker panel's result added to it (2026-12-10)
         * [x] The code (the one default) and the docs, after the author's go (2026-12-10; 780 tests pass on both
           interpreters, the author's trade-offs unchanged)
-        * [ ] The ADR accepted by the author
+        * [x] The ADR accepted by the author (2026-12-10)
     - **Inputs: a hard tier** in `tools/benchmarks/generate.py`, after the hand-written harder input: 24 hours, then a
       second 24 hours with the first as its history; a gate around the clock with 2 slots (one needing a role) and a
       one-slot variation, a daytime desk of 8-hour shifts needing one role, and usually a 3-slot post for part of the
@@ -910,8 +915,8 @@ folder outside the repository (git-ignored); moving any of it into the program's
       edits to schedules TinyScheg solved, each changing the audit's report as it should), and a known change
       recovered (the loop started from a worse leader, likes share 0.1, climbs back; it failed, see above); after it (moved there by the
       lean order, 2026-12-04), the worker panel run once on the hard tier's inputs at the defaults, reconciled with
-      the audit (once per new tier, not each round); and the author's gut call on each round's decisions that moved
-      the leader, on the calibration page (batch 3 is the first)
+      the audit (once per new tier, not each round; done at shift share 0.25, 2026-12-10); and the author's gut call
+      on each round's decisions that moved the leader, on the calibration page (batch 3 is the first)
     - **What it hands over:** a proposed setting with its evidence (each round's leader and challengers, the
       comparisons that moved the leader, the final leader on the 3 held-back inputs, the decisions the author
       reviewed), for step 4. New defaults go in only through an ADR
@@ -990,9 +995,9 @@ Not scheduled; see [Future work](explanation/future-work.md) for each.
 - [ ] Tuning: `tools/tune.py report` comparing settings against a typical rest their schedules share, as pairs are
       compared since ADR 0058 (deferred by the author, 2026-12-04)
 - [ ] Tuning: what Phase 14's lean order (2026-12-04) moved after step 3's first real round, scheduled there and
-      listed here so it isn't lost: the worker panel on the hard tier (running at shift share 0.25 since 2026-12-10), with the pass reconciling it
-      with the audit; the author's rules written into [tuning](explanation/tuning.md) and an ADR. Also for later, not
-      blocking: the judge's version 6, the dislike's exchange rate taken out of rules R and T, and batch 5's answers
+      listed here so it isn't lost: the worker panel on the hard tier, with the pass reconciling it with the audit
+      (done 2026-12-10, at shift share 0.25); the author's rules written into [tuning](explanation/tuning.md) and an
+      ADR. Also for later, not blocking: the judge's version 6, the dislike's exchange rate taken out of rules R and T, and batch 5's answers
       ([future work](explanation/future-work.md#phase-14s-lean-order-what-comes-after-the-first-real-round)).
       Version 6 also takes in the author's notes on batch 7 (2026-12-10: rule W's short rest that "can't" be made up,
       rule T between workers), and the `real-3` verdicts that held the likes and rest shares are asked again with it:
