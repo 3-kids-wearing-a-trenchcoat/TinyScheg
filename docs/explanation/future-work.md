@@ -767,7 +767,8 @@ comparisons are of pairs and don't go through it, so the author deferred it. Two
 ## Phase 14's lean order: what comes after the first real round
 
 > [!WARNING]
-> **Not yet done.** Moved after Phase 14's first real round of tuning on 2026-12-04.
+> **Partly done.** Moved after Phase 14's first real round of tuning on 2026-12-04. The worker panel and batch 5 are
+> done; the rest was deferred until after version 1.0 when the author closed Phase 14 (2026-12-10).
 
 To reach a first tuning result sooner, the author chose a lean order for Phase 14's step 3 (2026-12-04): the hard
 tier, the test with planted mistakes run on it, the loop, a first round from a worse leader as the loop's test, then a
@@ -780,10 +781,11 @@ real round. Two things planned before the first real round now come after it, an
   the new default ([ADR 0060](../decisions/0060-default-shift-share-0-25.md)), rather than at the old defaults: no
   false claim about another worker, no grievance the audit misses, and every difference from the audit accounted for
   by the audit's rules (the results are in the ADR).
-* **The author's rules written down,** in [what "better" means](tuning.md#what-better-means) and an ADR. Calibration
-  added rules (V, W and P) and settled some questions only tentatively: a cycle among three of the author's calls,
-  settled for W as written, and P kept against one weak call. Written down after a real round, tuning's results can
-  show which rules matter. Until then they're leanings, kept in the judge's prompt (version 5, in the lab).
+* **The author's rules written down** (after version 1.0), in [what "better" means](tuning.md#what-better-means) and
+  an ADR. Calibration added rules (V, W and P) and settled some questions only tentatively: a cycle among three of the
+  author's calls, settled for W as written, and P kept against one weak call. Written down after a real round,
+  tuning's results can show which rules matter. Until then they're leanings, kept in the judge's prompt (version 5,
+  in the lab).
 * **The judge's version 6** (not blocking): the dislike's exchange rate taken out of the text of rules R and T, which
   version 5 only overrides by saying that P replaces them. With it, the author's notes on batch 7 (2026-12-10, still
   leanings): rule W says a short rest "can't" be made up later, but a later boon, such as a longer rest, can make up
@@ -793,6 +795,10 @@ real round. Two things planned before the first real round now come after it, an
   shares where they are (the shift share's move doesn't rest on them). So once version 6 is written, those verdicts
   are asked again; the author put both after version 1.0 (2026-12-10).
 * **Batch 5's answers** (not blocking): two pairs asked again on the calibration page, on the lists of ADR 0058.
+  **Done** on 2026-12-09: both now decided by dominance, the author's calls, the judge and dominance agreeing.
+* **The author's review of the verdicts** (Phase 14's step 4, after version 1.0): a sample of the judge's verdicts,
+  those that moved the weights most first, read by the author; corrections go into the rules, and only the verdicts
+  that cited a changed rule are asked again. Deferred with version 6, which may change the rules it would check.
 
 ## Tuning on longer schedules
 
