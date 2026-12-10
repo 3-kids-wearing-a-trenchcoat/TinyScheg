@@ -29,7 +29,8 @@ DEFAULT_WORKLOAD_WEIGHT = 20 / 34
 DEFAULT_REST_WEIGHT = 5 / 34
 DEFAULT_WORKLOAD_POWER = 2       # phi(x) = x ** p (ADR 0021)
 DEFAULT_NEUTRAL_PARTNER = 0.44   # alpha / beta: a neutral shift partner's penalty relative to a disliked one's
-DEFAULT_SHIFT_SHARE = 0.5        # sigma: how much a shift's load counts it as a shift, rather than by its hours
+DEFAULT_SHIFT_SHARE = 0.25       # sigma: how much a shift's load counts it as a shift, rather than by its hours
+#                                  (tuned in Phase 14, ADR 0060)
 
 # Limits on the scoring parameters
 MIN_WORKLOAD_POWER = 2  # phi must be strictly convex
