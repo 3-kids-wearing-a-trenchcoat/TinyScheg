@@ -37,7 +37,7 @@ the held-back inputs 0.25 won 2 and lost 1; the worker panel on the hard tier at
 misses; [ADR 0060](decisions/0060-default-shift-share-0-25.md), the new default shift share, accepted; step 4, the
 author's review of the verdicts, and the rules written down, deferred until after version 1.0); Phase 15, a first
 release, started (2026-12-10; the order agreed with the author; step 1, clearing the decks, done; step 2, workers
-who must never share a shift, next).
+who must never share a shift, designed, [ADR 0061](decisions/0061-workers-who-must-never-share-a-shift.md) proposed).
 
 ## Phase 1: Walking skeleton
 
@@ -952,10 +952,15 @@ on 2026-12-10; the details of each step are still open.
       ([tuning with a judge](explanation/tuning.md#tuning-with-a-judge-phase-14)); statements gone out of date: the
       docs site, published since 2026-11-24, and the project's status in `CLAUDE.md` (with the author's go)
 - [ ] **2. Workers who must never share a shift,** as a hard constraint
-      ([future work](explanation/future-work.md#workers-who-must-never-share-a-shift)): the design (how the input
-      names them, whether it's always mutual, how a schedule it makes impossible is reported), an ADR, the code (the
-      search and its forward checking, the schedule checker, the input's validation) and the docs. Before the
-      interface, which edits it; the only change to the search
+      ([future work](explanation/future-work.md#workers-who-must-never-share-a-shift)), before the interface, which
+      edits it; the only change to the search:
+    - [x] The design, agreed with the author (2026-12-10): `never_with` on each worker, always mutual, the new period
+      only, a check per shift before the search
+    - [x] The ADR proposed ([ADR 0061](decisions/0061-workers-who-must-never-share-a-shift.md), 2026-12-10)
+    - [ ] The ADR accepted by the author
+    - [ ] The code, after the author's go: the input and its validation, the search's forward checking, the check
+      before the search, the schedule checker, the audit's fixes; their tests
+    - [ ] The docs: the input format, the CSP formulation, the search, infeasibility, the audit, future work
 - [ ] **3. Platform checks,** before the interface and the packaging are chosen:
     - [ ] The parallel search's start-up where processes are spawned (Windows, macOS), measured on Linux by forcing
       it, and the default reconsidered if need be

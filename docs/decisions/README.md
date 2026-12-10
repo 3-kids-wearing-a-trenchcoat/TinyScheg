@@ -82,6 +82,7 @@ ADR that supersedes the old one.
 | [0058](0058-two-schedules-compared-against-the-typical-rest-they-share.md) | Two schedules of one input are compared against the typical rest they share | Accepted |
 | [0059](0059-the-rest-target-is-owed-to-the-shift-just-done.md) | The rest target is owed to the shift just done | Accepted |
 | [0060](0060-default-shift-share-0-25.md) | Default shift share 0.25 | Accepted |
+| [0061](0061-workers-who-must-never-share-a-shift.md) | Workers who must never share a shift | Proposed |
 
 ## Template
 
