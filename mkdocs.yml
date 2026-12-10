@@ -118,6 +118,7 @@ nav:
       - 0057 Avoidable events are those a harmless fix removes: decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md
       - 0058 Two schedules compared against a shared typical rest: decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md
       - 0059 The rest target is owed to the shift just done: decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md
+      - 0060 Default shift share 0.25: decisions/0060-default-shift-share-0-25.md
 
 markdown_extensions:
   - admonition

@@ -81,6 +81,7 @@ ADR that supersedes the old one.
 | [0057](0057-avoidable-events-are-those-a-harmless-fix-removes.md) | Avoidable events are those a harmless fix removes, and avoidable hours short those it saves | Accepted |
 | [0058](0058-two-schedules-compared-against-the-typical-rest-they-share.md) | Two schedules of one input are compared against the typical rest they share | Accepted |
 | [0059](0059-the-rest-target-is-owed-to-the-shift-just-done.md) | The rest target is owed to the shift just done | Accepted |
+| [0060](0060-default-shift-share-0-25.md) | Default shift share 0.25 | Proposed |
 
 ## Template
 
