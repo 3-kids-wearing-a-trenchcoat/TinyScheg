@@ -607,7 +607,7 @@ close to another forced shift).
 
 > [!WARNING]
 > **Not yet implemented.** Deferred 2026-12-04; planned for a first release (the author, 2026-12-09); designed on
-> 2026-12-10 ([ADR 0061](../decisions/0061-workers-who-must-never-share-a-shift.md), proposed), in
+> 2026-12-10 ([ADR 0061](../decisions/0061-workers-who-must-never-share-a-shift.md), accepted), in
 > [Phase 15](../roadmap.md#phase-15-a-first-release-version-10)'s step 2.
 
 A dislike is a preference, weighed in the penalty: TinyScheg may still put two workers who dislike each other in one

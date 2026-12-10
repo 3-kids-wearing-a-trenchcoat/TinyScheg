@@ -1,6 +1,6 @@
 # 0061. Workers who must never share a shift
 
-**Status:** Proposed.
+**Status:** Accepted (2026-12-10).
 
 ## Context
 

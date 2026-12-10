@@ -957,7 +957,7 @@ on 2026-12-10; the details of each step are still open.
     - [x] The design, agreed with the author (2026-12-10): `never_with` on each worker, always mutual, overriding
       likes and dislikes between the pair, the new period only, a check per shift before the search
     - [x] The ADR proposed ([ADR 0061](decisions/0061-workers-who-must-never-share-a-shift.md), 2026-12-10)
-    - [ ] The ADR accepted by the author
+    - [x] The ADR accepted by the author (2026-12-10)
     - [ ] The code, after the author's go: the input and its validation, the search's forward checking, the check
       before the search, the schedule checker, the audit's fixes and likes; their tests
     - [ ] The docs: the input format, the CSP formulation, the search, infeasibility, the audit, future work
