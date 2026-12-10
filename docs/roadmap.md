@@ -36,7 +36,8 @@ accepted and coded before more rounds; `real-3`'s three rounds under it found no
 the held-back inputs 0.25 won 2 and lost 1; the worker panel on the hard tier at 0.25 found no grievance the audit
 misses; [ADR 0060](decisions/0060-default-shift-share-0-25.md), the new default shift share, accepted; step 4, the
 author's review of the verdicts, and the rules written down, deferred until after version 1.0); Phase 15, a first
-release, started (2026-12-10; the order agreed with the author; step 1, clearing the decks, under way).
+release, started (2026-12-10; the order agreed with the author; step 1, clearing the decks, done; step 2, workers
+who must never share a shift, next).
 
 ## Phase 1: Walking skeleton
 
@@ -947,9 +948,9 @@ The aim (the author's, 2026-12-09): with the tuning plausible, finish what a fir
 for it, since few would use TinyScheg through the command line and input files. The order was agreed with the author
 on 2026-12-10; the details of each step are still open.
 
-- [ ] **1. Clear the decks:** Phase 13's docs step (done 2026-12-10); the tuning explanation brought up to Phase 14
+- [x] **1. Clear the decks** (done 2026-12-10): Phase 13's docs step; the tuning explanation brought up to Phase 14
       ([tuning with a judge](explanation/tuning.md#tuning-with-a-judge-phase-14)); statements gone out of date: the
-      docs site, published since 2026-11-24, and the project's status in `CLAUDE.md` (the author's file)
+      docs site, published since 2026-11-24, and the project's status in `CLAUDE.md` (with the author's go)
 - [ ] **2. Workers who must never share a shift,** as a hard constraint
       ([future work](explanation/future-work.md#workers-who-must-never-share-a-shift)): the design (how the input
       names them, whether it's always mutual, how a schedule it makes impossible is reported), an ADR, the code (the
