@@ -681,7 +681,8 @@ between two short shifts sits at or near the minimum rest (between two 2-hour sh
 On `sweep_11` over two days, $\sigma = 0$ gave one worker five 2-hour shifts (10 hours) with rests of 6–8 hours, and
 another two 4-hour shifts (8 hours) with one rest of 16: hours alone see the 2 extra hours, but not that they came as
 three more, shorter shifts with shorter rests. At $\sigma = 0.5$, every fully available worker had 3 or 4 shifts. So
-$\sigma$ stays at 0.5 until the rest part keeps short shifts apart in tight schedules too; then it could go to 0.
+$\sigma$ stayed at 0.5 (0.25 since Phase 14's tuning, below), above 0 until the rest part keeps short shifts apart
+in tight schedules too; then it could go to 0.
 
 Since [ADR 0051](../decisions/0051-the-audit-after-reading-cards-by-hand.md) (2026-11-20), the audit measures load
 in hours alone: reading cards by hand, the author didn't count two 2-hour shifts as more load than one 4-hour shift. So

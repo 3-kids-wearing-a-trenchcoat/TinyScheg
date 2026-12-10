@@ -877,7 +877,8 @@ folder outside the repository (git-ignored); moving any of it into the program's
     - [ ] **The new default shift share 0.25** ([ADR 0060](decisions/0060-default-shift-share-0-25.md)):
         * [x] The ADR proposed (2026-12-10)
         * [ ] The worker panel's result added to it
-        * [ ] The code (the one default) and the docs, after the author's go
+        * [x] The code (the one default) and the docs, after the author's go (2026-12-10; 780 tests pass on both
+          interpreters, the author's trade-offs unchanged)
         * [ ] The ADR accepted by the author
     - **Inputs: a hard tier** in `tools/benchmarks/generate.py`, after the hand-written harder input: 24 hours, then a
       second 24 hours with the first as its history; a gate around the clock with 2 slots (one needing a role) and a

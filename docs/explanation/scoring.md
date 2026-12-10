@@ -186,7 +186,7 @@ $$
 $$
 
 where $\bar{L}$ is the mean length of all the schedule's slots (each schedule sets its own norm) and
-$\sigma \in [0, 1]$ is the **shift share** (by default 0.5; see [Parameters](#parameters)). With $\sigma = 0$ only
+$\sigma \in [0, 1]$ is the **shift share** (by default 0.25; see [Parameters](#parameters)). With $\sigma = 0$ only
 hours count; with $\sigma = 1$ every shift counts the same, however long. The blend keeps the total: the load of all
 slots together equals their hours. Naturally, $h_t(w_i)=0$ iff $A_t(w_i) = \emptyset$. With $\sigma = 0$,
 $h_t(w_i) \leq 1$, since a worker's slots lie within their availability and never overlap; with $\sigma > 0$, a
@@ -505,7 +505,7 @@ Every parameter has a default, defined once as a named constant in the code, and
 | Weights of likes, workload and rest | $a$, $b$, $c$ | 9/34, 20/34, 5/34, i.e. 0.45 : 1 : 0.25 ([ADR 0039](../decisions/0039-default-weights-from-the-users-trade-offs.md)) | `weights: {likes, workload, rest}` | at least 0, not all 0; divided by their sum |
 | Workload power | $p$ | 2 | `workload_power` | a whole number, at least 2 |
 | Neutral partner, relative to a disliked one | $\alpha / \beta$ | 0.44 ([ADR 0039](../decisions/0039-default-weights-from-the-users-trade-offs.md)) | `neutral_partner` | more than 0, less than 1/2 ([ADR 0023](../decisions/0023-dislikes-outweigh-likes.md)) |
-| Shift share of a slot's load | $\sigma$ | 0.5 | `shift_share` | from 0 to 1 ([ADR 0026](../decisions/0026-workload-counts-shifts-and-hours.md)) |
+| Shift share of a slot's load | $\sigma$ | 0.25 ([ADR 0060](../decisions/0060-default-shift-share-0-25.md)) | `shift_share` | from 0 to 1 ([ADR 0026](../decisions/0026-workload-counts-shifts-and-hours.md)) |
 
 The rest factor $\gamma$ is no longer a parameter: it's derived from the input ([ADR 0036](../decisions/0036-rest-targets-from-the-input-convex-per-worker.md); before, it was set by hand,
 2.5 by default, [ADR 0028](../decisions/0028-rest-factor-default-2-5.md)).
@@ -534,9 +534,9 @@ by `tools/tune.py`'s unit trade-offs, 2026-11-14):
   ([ADR 0036](../decisions/0036-rest-targets-from-the-input-convex-per-worker.md)). On the example, one typical
   target is $\tau \approx 9.8$ hours, and for a worker with an average worst case, the first hour short costs +0.10
   before weights (+0.015 weighted), the second +0.31 (+0.045), the fifth +0.92 (+0.14), the tenth +1.95 (+0.29).
-* **Workload:** a gap in 4-hour shifts costs about 1.4 times a gap in 3-hour ones (2.9 against 2.1 before weights).
-  With hours alone it would be about 1.8 times ($(4/3)^2$); with the shift share at 0.5, part of each shift's load is
-  the same whatever its length.
+* **Workload:** a gap in 4-hour shifts costs about 1.6 times a gap in 3-hour ones (3.45 against 2.19 before
+  weights). With hours alone it would be about 1.8 times ($(4/3)^2$); with the shift share at 0.25, a quarter of each
+  shift's load is the same whatever its length (at 0.5, the old default, it was 1.4 times).
 * On other inputs these ratios differ, most of all for rest: what resting at the minimum costs depends on how far
   the minimum sits below the schedule's targets, which a gap of two shifts doesn't (see ADR 0039's consequences).
 
