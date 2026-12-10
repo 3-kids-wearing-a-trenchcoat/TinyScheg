@@ -23,7 +23,7 @@ Read the YAML input file (see [Input format](../reference/input-format.md)) and 
   too, into a `PreviousSchedule`.
 
 The input is also **validated** (all problems are reported together; see
-[Input format](../reference/input-format.md#errors)): names are unique, every name in a likes/dislikes list refers to an existing worker,
+[Input format](../reference/input-format.md#errors)): names are unique, every name in a likes, dislikes or never_with list refers to an existing worker,
 a worker isn't in their own lists, no worker name contains `" & "`, nobody is both liked and disliked by the same worker, a post's variations
 don't overlap, and the history's periods end by the time this one starts and don't overlap each other. Invalid input
 is reported before anything else happens.

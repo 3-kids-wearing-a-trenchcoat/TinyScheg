@@ -74,6 +74,7 @@ A list of workers available for assignment.
 | `unavailable` | list of pairs of ISO 8601 strings | no      | Date-time ranges during which the worker is unavailable. |
 | `likes`       | list of worker names             | no       | Workers this worker likes sharing a shift with. |
 | `dislikes`    | list of worker names             | no       | Workers this worker doesn't like sharing a shift with. |
+| `never_with`  | list of worker names             | no       | Workers this worker must never share a shift with: a hard constraint, unlike `dislikes` ([ADR 0061](../decisions/0061-workers-who-must-never-share-a-shift.md)). |
 
 * Any field other than `name` may be omitted and is then considered empty.
 * A worker is assumed to be available at all times other than the ranges listed in `unavailable`. Each range's start
@@ -82,6 +83,12 @@ A list of workers available for assignment.
   `["2025-01-03", "2025-01-04"]` means unavailable throughout the 3rd and available on the 4th.
 * Every name in `likes` and `dislikes` must be the name of another worker in the list: a worker can't like or
   dislike themselves, or like and dislike the same worker.
+* Every name in `never_with` must also be another worker in the list. The constraint holds both ways: naming the pair
+  on either worker is enough, and naming it on both is allowed. It overrides likes and dislikes between the two:
+  either may like or dislike the other, and it's no error, but it never counts, since they never share a shift. It
+  applies to the new period only: a pair who shared a shift in the [history](#history) breaks no rule. A shift that
+  can only be filled by putting such a pair together makes the input unsolvable, and is named before the search
+  (see [Command line](command-line.md#errors)).
 
 ```yaml
 workers:
@@ -91,6 +98,7 @@ workers:
       - ["2025-01-01T04:00:00", "2025-01-01T06:00:00"]
     likes: ["Jill"]
     dislikes: []
+    never_with: ["Jeff"]
 
   - name: "Anne"   # no roles, always available, no preferences
 ```
@@ -201,8 +209,8 @@ Input is checked in two stages, and each stage reports every problem it finds at
 2. **Rules spanning several entries** — checked only once the structure is valid:
     * worker names are unique, and so are post names;
     * no worker name contains `" & "`;
-    * every name in a worker's `likes` and `dislikes` is another existing worker (not the worker themselves), and no
-      name is in both;
+    * every name in a worker's `likes`, `dislikes` and `never_with` is another existing worker (not the worker
+      themselves), and no name is in both `likes` and `dislikes`;
     * a post's variations don't overlap;
     * the history's periods end by the time this one starts, and don't overlap each other.
 

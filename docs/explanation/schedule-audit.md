@@ -153,6 +153,10 @@ someone they like, not about someone they like being with someone else.
 * **A dislike cancels the like it meets.** If B dislikes A, A's like for B doesn't count, neither for A's missing
   likes nor for A's liked pairings, since pairing them costs more than it gains
   ([ADR 0023](../decisions/0023-dislikes-outweigh-likes.md)). B's disliked-partner events stay.
+* **A like between workers kept apart doesn't count either** (`never_with`,
+  [ADR 0061](../decisions/0061-workers-who-must-never-share-a-shift.md)): they never share a shift, so otherwise a
+  worker whose only liked worker is one they're kept apart from would have a missing like on every shift, which no
+  change could remove. A dislike between them can't give an event.
 * A worker who likes nobody (once such likes are left out) has no missing likes.
 
 The worker whose friends are rarely on duty has the most events, whatever the schedule. That's expected: tuning
@@ -173,7 +177,9 @@ An **easy fix** is a **nearby schedule** in which the grievance is gone: the aud
   order doesn't matter, and only the end has to be legal. Every slot is always given to a worker with its role and
   available then, but a change may leave a worker holding two slots too close together (closer than the minimum
   rest, or overlapping) if the next change resolves it. That way two workers can trade their shifts when either swap
-  alone would leave one of them with shifts too close together. A conflict that only two later changes could
+  alone would leave one of them with shifts too close together. Two workers kept apart
+  ([ADR 0061](../decisions/0061-workers-who-must-never-share-a-shift.md)) left in one shift are a conflict of the
+  same kind, which the next change must resolve too. A conflict that only two later changes could
   resolve isn't searched. Tests check the search against brute force (every legal schedule within K changes) on
   small inputs.
 * **The fix's size** is its number of changes, a fact on it.

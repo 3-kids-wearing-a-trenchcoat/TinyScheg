@@ -3,8 +3,8 @@
 TinyScheg is a shift scheduler. Given a group of workers, a set of posts that need to be manned and a time period,
 it builds the fairest shift schedule it can prove exists, one that:
 
-* satisfies every **hard constraint** — worker availability, required roles, and a minimum rest period between
-  shifts;
+* satisfies every **hard constraint** — worker availability, required roles, a minimum rest period between
+  shifts, and workers who must never share a shift;
 * is as **fair** as possible — work is shared in proportion to each worker's availability, and rest periods aren't
   needlessly short;
 * respects **personal preferences** — who each worker likes or dislikes sharing a shift with.

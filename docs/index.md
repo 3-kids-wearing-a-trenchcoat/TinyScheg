@@ -71,6 +71,7 @@ The docs describe **intended** behaviour. Where existing code doesn't match it, 
 | `Shift` and `Slot`                  | Implemented and tested    |
 | Shift generation (segments)         | Implemented and tested    |
 | Domains and constraints (CSP setup) | Implemented and tested    |
+| Workers who must never share a shift | Implemented and tested (ADR 0061) |
 | `DailyWindow`                       | Implemented and tested    |
 | Input parsing and validation        | Implemented and tested    |
 | Search (backtracking, ordering)     | Implemented and tested    |

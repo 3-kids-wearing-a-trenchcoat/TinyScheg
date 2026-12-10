@@ -27,6 +27,10 @@ prune branches that can't beat it. See [Search algorithm](search-algorithm.md#br
 worker. A hard constraint, set in the input (`min_rest`) and defaulting to 6 hours. Even at 0, a worker's shifts
 can't be back to back ([ADR 0034](../decisions/0034-never-back-to-back.md)).
 
+**Kept apart** — Two workers who must never share a shift, because one names the other in `never_with`. A hard
+constraint, holding both ways, unlike a dislike. See
+[CSP formulation](csp-formulation.md#workers-who-must-never-share-a-shift).
+
 **MRV (Minimum Remaining Values)** — The heuristic of assigning the slot with the smallest domain next. Ties are
 broken by the **degree heuristic**: the slot with the most constraints with unassigned slots.
 See [Search algorithm](search-algorithm.md#variable-ordering).

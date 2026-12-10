@@ -605,10 +605,12 @@ close to another forced shift).
 
 ## Workers who must never share a shift
 
-> [!WARNING]
-> **Not yet implemented.** Deferred 2026-12-04; planned for a first release (the author, 2026-12-09); designed on
-> 2026-12-10 ([ADR 0061](../decisions/0061-workers-who-must-never-share-a-shift.md), accepted), in
-> [Phase 15](../roadmap.md#phase-15-a-first-release-version-10)'s step 2.
+> [!NOTE]
+> **Done** on 2026-12-10 ([ADR 0061](../decisions/0061-workers-who-must-never-share-a-shift.md)), in
+> [Phase 15](../roadmap.md#phase-15-a-first-release-version-10)'s step 2: `never_with` in the
+> [input](../reference/input-format.md#workers), kept apart by the search
+> ([CSP formulation](csp-formulation.md#workers-who-must-never-share-a-shift)). Deferred 2026-12-04; planned for a
+> first release (the author, 2026-12-09).
 
 A dislike is a preference, weighed in the penalty: TinyScheg may still put two workers who dislike each other in one
 shift when keeping them apart would cost someone more elsewhere, for example a clearly worse rest or load. In the
@@ -617,7 +619,8 @@ workers who truly can't work together, the input could also name an exclusion: t
 shift, as a hard constraint rather than a preference, checked like the others during the search and by the schedule
 checker. The questions this left open, how the input names it (on the worker, like dislikes, or as a list of pairs),
 whether it's always mutual, and how a schedule made impossible by it is reported, are answered in ADR 0061: on the
-worker, always mutual, and named before the search where a shift can only be staffed by the pair together.
+worker, always mutual, overriding likes and dislikes between the pair, and named before the search where a shift
+can only be staffed by the pair together.
 
 ## Spreadsheet presentation
 

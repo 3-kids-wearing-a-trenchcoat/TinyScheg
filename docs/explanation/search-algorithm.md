@@ -33,7 +33,9 @@ search(state):
 When the search ends, the pocket holds the best schedule. If it's empty, no legal schedule exists: TinyScheg
 reports that and produces no output ([ADR 0011](../decisions/0011-no-output-for-infeasible-inputs.md)), naming the
 deepest point the search reached and the slot it couldn't fill there
-([ADR 0020](../decisions/0020-report-where-infeasibility-was-found.md)).
+([ADR 0020](../decisions/0020-report-where-infeasibility-was-found.md)). Two causes are found before the search, and
+named instead: slots no worker can fill, and shifts that can only be filled by putting together workers who must
+never share a shift ([ADR 0061](../decisions/0061-workers-who-must-never-share-a-shift.md)).
 
 ## Backtracking search
 
@@ -61,7 +63,9 @@ The search is recursive, much like a depth-first search
 
 TinyScheg uses plain **forward checking** ([ADR 0017](../decisions/0017-plain-forward-checking-and-pruning-on-ties.md)):
 after a worker is assigned to a slot, that worker is removed from the domain of every unassigned slot that has a
-difference constraint with it. This avoids ever trying combinations that violate a constraint.
+difference constraint with it, and the workers who must never share a shift with them are removed from the other
+unassigned slots of that shift ([ADR 0061](../decisions/0061-workers-who-must-never-share-a-shift.md)). This avoids
+ever trying combinations that violate a constraint.
 
 * If a slot's domain becomes **empty**, the current partial schedule is unsatisfiable and the search backtracks.
 * A slot whose domain is reduced to a **single** worker is not assigned automatically: having the smallest possible

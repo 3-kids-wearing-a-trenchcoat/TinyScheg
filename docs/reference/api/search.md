@@ -29,10 +29,11 @@ slots filled if the problem has a history (`problem.fixed`). The `Problem` itsel
 #### `assign(slot_index, worker) -> Changes`
 
 Assigns `worker` to the unassigned slot `slot_index`, then **forward checks**: removes the worker from the domain of
-every unassigned slot constrained with it, and keeps the slot's unassigned interchangeable slots in ascending worker
-order: later ones keep only the workers after `worker`, earlier ones only those before it
-([ADR 0025](../../decisions/0025-order-interchangeable-slots.md)). If a domain becomes empty, checking stops there,
-and `Changes.emptied` says which slot it was.
+every unassigned slot constrained with it; removes the workers kept apart from `worker` (`problem.never_with`) from
+the other unassigned slots of its shift ([ADR 0061](../../decisions/0061-workers-who-must-never-share-a-shift.md));
+and keeps the slot's unassigned interchangeable slots in ascending worker order: later ones keep only the workers
+after `worker`, earlier ones only those before it ([ADR 0025](../../decisions/0025-order-interchangeable-slots.md)).
+If a domain becomes empty, checking stops there, and `Changes.emptied` says which slot it was.
 
 **Raises** `ValueError` if the slot is already assigned, or the worker isn't in its domain.
 
@@ -135,7 +136,8 @@ How far a search has got ([ADR 0035](../../decisions/0035-search-progress-and-ke
 
 The stuck slot is where the search found out, not necessarily the cause: forward checking stops an assignment as soon
 as it leaves some *other* slot with no workers, so the actual conflict may be a slot or two later. Since a slot with
-an empty domain is always chosen next, a slot no worker can fill is reported before anything is filled.
+an empty domain is always chosen next, a slot no worker can fill is reported before anything is filled. (The command
+line reports those slots before the search, and shifts only workers kept apart could fill together.)
 
 For the parallel search, the search itself can also stop at a cut depth, recording each branch reaching it as a
 subtree (its path of assignments and its share of the search space), start from a path, and compare with a pocket

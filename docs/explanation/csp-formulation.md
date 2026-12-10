@@ -38,7 +38,7 @@ there must be a compatible value in the domain of each variable it's constrained
 | Variables    | **Slots** — one per worker needed per shift (see [Domain model](domain-model.md)) |
 | Values       | **Workers** |
 | Domain       | The workers who can still fill a slot |
-| Constraints  | Hard constraints: availability, role and minimum rest (below) |
+| Constraints  | Hard constraints: availability, role, minimum rest, and workers who must never share a shift (below) |
 | Solution     | A complete, legal schedule |
 
 Soft constraints — fairness and preferences — are not CSP constraints in TinyScheg. They're handled by the
@@ -74,3 +74,21 @@ This also covers slots of the same shift, since they overlap entirely.
 Constraints are generated after all slots exist: slots are sorted by time, and each slot is compared with the slots
 that follow it until the first one that starts far enough after it ends (after its end, and by at least the minimum
 rest period). Each constraint is recorded for both slots.
+
+## Workers who must never share a shift
+
+> [!NOTE]
+> **Implemented.** See [`Problem.never_with`](../reference/api/problem.md#class-problemworkers-shifts-slots-domains-neighbours-min_rest-interchangeable-fixed-settingsnone-eligible-never_with)
+> and [ADR 0061](../decisions/0061-workers-who-must-never-share-a-shift.md).
+
+The input can name workers who must never share a shift (`never_with`, see
+[Input format](../reference/input-format.md#workers)), for those who truly can't work together; a dislike stays a
+preference. It's a binary constraint between each pair of slots of one shift, on their values rather than their
+variables: if one slot gets one of the pair, the other slots of its shift can't get the other. Unlike a difference
+constraint, it doesn't depend on the slots alone, so it's kept per worker (who is kept apart from whom, both ways,
+whichever of the two named the other) and checked by forward checking when a slot is assigned
+([Search algorithm](search-algorithm.md#constraint-propagation)).
+
+It applies to the new period only: with a [history](../reference/input-format.md#history), a pair who shared a
+history shift breaks no rule. Before the search, each shift is checked on its own: one that different workers could
+fill, but only by putting such a pair together, makes the input unsolvable and is reported by name.

@@ -138,10 +138,13 @@ Every problem is reported on standard error, prefixed with `tinyscheg:`, and not
 * **Invalid input** — every problem found, each naming where it is (see [Input format](input-format.md#errors)).
 * **No legal schedule** ([ADR 0011](../decisions/0011-no-output-for-infeasible-inputs.md),
   [ADR 0020](../decisions/0020-report-where-infeasibility-was-found.md)), described by what was encountered:
-    * slots no worker can fill, found before the search, all listed:
+    * slots no worker can fill, and shifts that can only be filled by putting together workers who must never share
+      a shift ([ADR 0061](../decisions/0061-workers-who-must-never-share-a-shift.md)), found before the search, all
+      listed:
       ```
       tinyscheg: no legal schedule exists:
         - no worker can fill desk, 2025-01-02 08:00–12:00 (role "supervisor")
+        - front gate, 2025-01-02 02:00–05:00 can only be filled by putting together workers who must never share a shift (Jill and Jeff)
       ```
     * otherwise, how far the search got and the slot it was stuck on:
       ```

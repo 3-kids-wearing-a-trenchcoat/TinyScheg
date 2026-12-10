@@ -37,7 +37,8 @@ the held-back inputs 0.25 won 2 and lost 1; the worker panel on the hard tier at
 misses; [ADR 0060](decisions/0060-default-shift-share-0-25.md), the new default shift share, accepted; step 4, the
 author's review of the verdicts, and the rules written down, deferred until after version 1.0); Phase 15, a first
 release, started (2026-12-10; the order agreed with the author; step 1, clearing the decks, done; step 2, workers
-who must never share a shift, designed, [ADR 0061](decisions/0061-workers-who-must-never-share-a-shift.md) proposed).
+who must never share a shift, done, [ADR 0061](decisions/0061-workers-who-must-never-share-a-shift.md); step 3, the
+platform checks, next).
 
 ## Phase 1: Walking skeleton
 
@@ -951,7 +952,7 @@ on 2026-12-10; the details of each step are still open.
 - [x] **1. Clear the decks** (done 2026-12-10): Phase 13's docs step; the tuning explanation brought up to Phase 14
       ([tuning with a judge](explanation/tuning.md#tuning-with-a-judge-phase-14)); statements gone out of date: the
       docs site, published since 2026-11-24, and the project's status in `CLAUDE.md` (with the author's go)
-- [ ] **2. Workers who must never share a shift,** as a hard constraint
+- [x] **2. Workers who must never share a shift,** as a hard constraint (done 2026-12-10)
       ([future work](explanation/future-work.md#workers-who-must-never-share-a-shift)), before the interface, which
       edits it; the only change to the search:
     - [x] The design, agreed with the author (2026-12-10): `never_with` on each worker, always mutual, overriding
@@ -962,7 +963,9 @@ on 2026-12-10; the details of each step are still open.
       before the search, the schedule checker, the audit's fixes and likes; their tests (2026-12-10:
       `tests/test_kept_apart.py`, the search against brute force on 25 small inputs with a pair kept apart, and the
       audit's fixes; 823 tests pass on both interpreters; the example's schedule and time unchanged)
-    - [ ] The docs: the input format, the CSP formulation, the search, infeasibility, the audit, future work
+    - [x] The docs: the input format, the CSP formulation, the search, infeasibility, the audit, future work
+      (2026-12-10; also the domain model, the glossary, the API reference, the command line's errors, the status
+      table, the README and the example input)
 - [ ] **3. Platform checks,** before the interface and the packaging are chosen:
     - [ ] The parallel search's start-up where processes are spawned (Windows, macOS), measured on Linux by forcing
       it, and the default reconsidered if need be
@@ -1075,9 +1078,10 @@ Not scheduled; see [Future work](explanation/future-work.md) for each.
 - [ ] Handling dangling shifts (keep, merge, or set a minimum length)
 - [ ] Time and post preferences
 - [ ] Forcing a specific worker into a specific shift (low priority)
-- [ ] Workers who must never share a shift, as a hard constraint for those who truly can't work together; dislikes
+- [x] Workers who must never share a shift, as a hard constraint for those who truly can't work together; dislikes
       stay a preference (deferred by the author, 2026-12-04; planned for a first release, 2026-12-09; scheduled in
-      [Phase 15](#phase-15-a-first-release-version-10), step 2)
+      [Phase 15](#phase-15-a-first-release-version-10), step 2; done 2026-12-10,
+      [ADR 0061](decisions/0061-workers-who-must-never-share-a-shift.md))
 - [ ] Right-to-left spreadsheets
 - [ ] Docs: tutorials, generated API reference (the site is published since 2026-11-24)
 - [ ] A graphical interface, for people who don't use the command line, alongside it: a condition for a first release

@@ -20,7 +20,10 @@ A **worker** is someone who can be assigned to shifts. Each worker has:
 * **roles** — qualifications that some slots require (e.g. "supervisor");
 * **unavailability** — date-time ranges during which they can't work. Workers are available at all other times;
 * **likes** and **dislikes** — workers they'd like, or rather not, share a shift with. These are soft preferences
-  that affect the [score](scoring.md), not hard constraints.
+  that affect the [score](scoring.md), not hard constraints;
+* **never with** — workers they must never share a shift with, for those who truly can't work together: a hard
+  constraint, holding both ways whichever of the two names the other, and overriding any like or dislike between
+  them ([ADR 0061](../decisions/0061-workers-who-must-never-share-a-shift.md)).
 
 The role `any` is a wildcard: every worker has it, including workers with no roles at all.
 

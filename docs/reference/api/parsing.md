@@ -55,7 +55,8 @@ Checks the rules that span several entries, raising `InputError` listing every v
 
 * worker names are unique, and so are post names;
 * no worker name contains `" & "` (`NAME_SEPARATOR`, which joins names in the [output](../output-format.md));
-* every name in a worker's `likes` and `dislikes` is another existing worker, and no name is in both;
+* every name in a worker's `likes`, `dislikes` and `never_with` is another existing worker, and no name is in both
+  `likes` and `dislikes` (`never_with` overrides both, so it may name anyone else);
 * a post's variations don't overlap;
 * every history period ends by the time the schedule's period starts, and no two overlap.
 

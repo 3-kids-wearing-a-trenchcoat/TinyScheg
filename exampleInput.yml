@@ -18,6 +18,8 @@ workers:
       - ["2025-01-02T04:00:00", "2025-01-02T06:00:00"]
     likes: ["Jill"] # list of worker names this worker likes sharing a shift with, can be left empty
     dislikes: [] # list of worker names this worker doesn't like sharing a shift with, can be left empty
+    # list of worker names this worker must never share a shift with: a hard constraint, both ways, can be left empty
+    never_with: []
 
   - name: "Jill"
     roles: ["supervisor", "other"]
