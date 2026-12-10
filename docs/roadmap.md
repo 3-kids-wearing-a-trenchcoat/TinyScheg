@@ -11,8 +11,9 @@ When something is deferred, it goes both into [Later](#later) here and into
 schedule, with schedules that follow on from earlier ones; Phases 8–12 made the search faster and checked its defaults
 on longer schedules; Phase 13 makes the development audit reliable, and only its last step, the docs, is left.
 Phase 14 tunes the scoring with the audit and a language-model judge applying the author's rules: the facts are
-checked, the rules and the judge calibrated far enough to start, and the first real round of tuning is done (shift
-share moved to 0.25); the rest target is being changed to the shift just done before more rounds.
+checked, the rules and the judge calibrated far enough to start, and the first real round of tuning moved shift
+share to 0.25; with the rest target changed to the shift just done, three more rounds found nothing better, so 0.25
+is proposed as the new default.
 
 In detail: Phases 1–8 complete (Phase 8 on 2026-11-15); the penalty's parts made flat after Phase 7 ([ADR 0032](decisions/0032-flat-penalty-parts.md)); PyPy for development runs ([ADR 0033](decisions/0033-pypy-for-development-runs.md)); never back to back ([ADR 0034](decisions/0034-never-back-to-back.md)); Phase 9, parallel search, complete
 (2026-11-15); Phase 10, the defaults on long schedules, complete (2026-11-16); Phase 11, faster search through the
@@ -29,7 +30,9 @@ typical rest they share, [ADR 0058](decisions/0058-two-schedules-compared-agains
 step 3, tuning without supervision, started in the lean order of 2026-12-04: the hard tier and the test with
 planted mistakes on it done; the loop built, its test from a worse leader failed and its scoring tightened; the first
 real round done, 2026-12-09, moving shift share to 0.25; then the rest target owed to the shift just done, ADR 0059,
-accepted and coded before more rounds).
+accepted and coded before more rounds; `real-3`'s three rounds under it found no better setting, 2026-12-10, and on
+the held-back inputs 0.25 won 2 and lost 1; [ADR 0060](decisions/0060-default-shift-share-0-25.md), the new default
+shift share, proposed; the worker panel on the hard tier running).
 
 ## Phase 1: Walking skeleton
 
@@ -793,7 +796,9 @@ folder outside the repository (git-ignored); moving any of it into the program's
       out of the text of rules R and T ("a dislike worth about one short rest"), where version 5 only says that P
       replaces them; Haiku still used the rate in 4 answers. To consider with it: the judge's leaning towards one
       position (in the test from a worse leader, 12 of the 15 pairs it called differently each way round went to the
-      schedule shown second both times). Not blocking
+      schedule shown second both times). With it, the author's two notes on batch 7 (2026-12-10, rule questions below),
+      and the verdicts that held the likes and rest shares in `real-3` asked again. Not blocking; after version 1.0
+      (the author, 2026-12-10)
     - [ ] **The confirmed rules written down,** in [tuning](explanation/tuning.md) and an ADR: after step 3's first
       real round (the author's lean order, 2026-12-04), so that tuning's results can show which rules matter; until
       then the rules are leanings, kept in the judge's prompt (version 5)
@@ -804,7 +809,12 @@ folder outside the repository (git-ignored); moving any of it into the program's
       same 10 hours; to be recorded with what tuning makes of the shift share); there's no rule across workers; the contradiction on loose inputs;
       whether a rest that "could have been longer" may be lengthened by bringing others down to the typical rest
       ([ADR 0055](decisions/0055-rests-that-could-have-been-longer.md) allows it, and afterwards they are the ones
-      whose rests could have been longer)
+      whose rests could have been longer); and the author's notes on batch 7 (2026-12-10, leanings): rule W's "a
+      short rest can't" be made up later is too strong, since a later boon such as a longer rest can make up for it,
+      and anything short of a hard constraint can in principle be made up over a long enough time; and rule T's "a
+      like is worth one short rest" holds for one worker's own trade, but may not carry over between workers (on
+      batch 7's second pair the author would spare one worker's short rest at the cost of three missing likes for
+      others). Of `real-3`'s 12 steady verdicts, T was among the deciding rules of 10 and W of 4
 - [ ] **3. Tuning without supervision** (designed with the author on 2026-12-02, open to revision; the hard tier
       built and tested).
       Built in the lean order the author chose on 2026-12-04, to reach a first result sooner; what it moves after the
@@ -836,10 +846,11 @@ folder outside the repository (git-ignored); moving any of it into the program's
       answers) and became the leader. The author's gut call on the judge's decision (batch 6, 2026-12-09): the same
       schedule, and clearly better rather than weakly, since it is better on load and rest at the cost of one missing
       like
-    - [ ] **After the first real round:** the worker panel once on the hard tier's inputs at the defaults, with the
-      pass reconciling it with the audit (moved from before the first real round), and the rules written down
-      (step 2)
-    - [ ] **The rest target owed to the shift just done** ([ADR 0059](decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md),
+    - [ ] **After the first real round:** the worker panel once on the hard tier's inputs, with the pass reconciling
+      it with the audit (moved from before the first real round), and the rules written down (step 2). The panel runs
+      at shift share 0.25 rather than the defaults, the setting proposed as the new default (2026-12-10: Haiku at
+      medium effort, every worker of the 18 schedules, 262 in all)
+    - [x] **The rest target owed to the shift just done** ([ADR 0059](decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md),
       accepted 2026-12-09; taken up from [Later](#later) before more rounds, since it changes what the weights tune):
       the model's target for a rest becomes gamma times the shift before it, as the author judges rest and the audit
       has since ADR 0051, instead of the mean of the two shifts around it (ADR 0036). The second round, from shift
@@ -851,9 +862,23 @@ folder outside the repository (git-ignored); moving any of it into the program's
         * [x] The code: the one target function, its docstrings, and the tests of the old rule replaced (2026-12-09)
         * [x] The docs: the scoring explanation, the audit's note on it, the API reference, future work (2026-12-09)
         * [x] The ADR accepted by the author (2026-12-09)
-        * [ ] A fresh run from the leader under the new target, the loop's saved solves (kept by setting, not by
-          target) archived first (`real-3`, 3 rounds, started 2026-12-09)
-    - [ ] **More rounds,** then the loop moved into `tools/` once the author approves
+        * [x] A fresh run from the leader under the new target, the loop's saved solves (kept by setting, not by
+          target) archived first (`real-3`, 3 rounds, 2026-12-09 and 2026-12-10): **no challenger qualified**, the
+          steps halving down to their floors. Of 312 comparisons, 239 were the same schedules, 26 decided by
+          dominance, all for the leader, 25 judged (12 steadily: 8 for the leader, 4 for four different challengers)
+          and 22 left unjudged. Since 2026-12-10 (the author's go), the loop leaves unjudged the pairs of a challenger
+          that can no longer qualify whatever the judge says, so a round already settled isn't judged for nothing
+    - [x] **More rounds:** `real-3`'s three, above. The loop's move into `tools/` waits for the author's approval
+    - [x] **The final leader on the 3 held-back inputs** (2026-12-10): shift share 0.25 against the defaults, better
+      by dominance on `hard_03` in both periods, the same schedules on `hard_09`, and on `hard_06` the judge
+      preferred the defaults in the first period (all 4 answers) and in 3 of 4 answers in the second (unsteady, so
+      even): 2 won, 1 lost. The author, asked on both `hard_06` pairs (batch 7, both weakly), preferred 0.25; on
+      pairs this close, the author holds the judge's call more reliable than a quick look
+    - [ ] **The new default shift share 0.25** ([ADR 0060](decisions/0060-default-shift-share-0-25.md)):
+        * [x] The ADR proposed (2026-12-10)
+        * [ ] The worker panel's result added to it
+        * [ ] The code (the one default) and the docs, after the author's go
+        * [ ] The ADR accepted by the author
     - **Inputs: a hard tier** in `tools/benchmarks/generate.py`, after the hand-written harder input: 24 hours, then a
       second 24 hours with the first as its history; a gate around the clock with 2 slots (one needing a role) and a
       one-slot variation, a daytime desk of 8-hour shifts needing one role, and usually a 3-slot post for part of the
@@ -964,10 +989,13 @@ Not scheduled; see [Future work](explanation/future-work.md) for each.
 - [ ] Tuning: `tools/tune.py report` comparing settings against a typical rest their schedules share, as pairs are
       compared since ADR 0058 (deferred by the author, 2026-12-04)
 - [ ] Tuning: what Phase 14's lean order (2026-12-04) moved after step 3's first real round, scheduled there and
-      listed here so it isn't lost: the worker panel on the hard tier at the defaults, with the pass reconciling it
+      listed here so it isn't lost: the worker panel on the hard tier (running at shift share 0.25 since 2026-12-10), with the pass reconciling it
       with the audit; the author's rules written into [tuning](explanation/tuning.md) and an ADR. Also for later, not
       blocking: the judge's version 6, the dislike's exchange rate taken out of rules R and T, and batch 5's answers
-      ([future work](explanation/future-work.md#phase-14s-lean-order-what-comes-after-the-first-real-round))
+      ([future work](explanation/future-work.md#phase-14s-lean-order-what-comes-after-the-first-real-round)).
+      Version 6 also takes in the author's notes on batch 7 (2026-12-10: rule W's short rest that "can't" be made up,
+      rule T between workers), and the `real-3` verdicts that held the likes and rest shares are asked again with it:
+      after version 1.0 (the author, 2026-12-10)
 - [x] Input: symmetric preferences, one relation per pair of workers (liked, disliked or neither), leaving it to
       whoever writes the input to decide how to read one-sided feelings; floated by the author while reading cards
       (2026-11-20). **Decided against** (2026-12-09): preferences stay each worker's own; the graphical interface

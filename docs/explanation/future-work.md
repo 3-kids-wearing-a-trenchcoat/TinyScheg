@@ -685,7 +685,10 @@ $\sigma$ stays at 0.5 until the rest part keeps short shifts apart in tight sche
 
 Since [ADR 0051](../decisions/0051-the-audit-after-reading-cards-by-hand.md) (2026-11-20), the audit measures load
 in hours alone: reading cards by hand, the author didn't count two 2-hour shifts as more load than one 4-hour shift. So
-tuning can now compare shift shares on the audit's own terms.
+tuning can now compare shift shares on the audit's own terms. Phase 14's tuning loop did (2026-12-08 to 2026-12-10,
+on loose inputs only): from 0.5 it moved to 0.25, and there no lower value did better (0 won one comparison and lost
+one, 0.125 lost one, 0.1875 changed nothing), so 0.25 is proposed as the default
+([ADR 0060](../decisions/0060-default-shift-share-0-25.md)) and hours only stays here.
 
 Counting shifts also works the other way round, with a [dangling shift](#dangling-shifts) (`sweep_06`,
 2026-11-14). One worker has a 6-hour shift and a 1-hour shift left over at the end of the period, 7 hours against a
@@ -772,13 +775,21 @@ real round. Two things planned before the first real round now come after it, an
   built yet). It checks the audit's facts on the new inputs
   ([ADR 0052](../decisions/0052-a-worker-panel-as-a-check-on-the-audit.md)). The audit has held up on the hand-written
   harder input, under the panel (no false claims) and the test with planted mistakes, so the first round goes ahead
-  without it; the panel then checks the facts the rounds were decided on.
+  without it; the panel then checks the facts the rounds were decided on. Started on 2026-12-10 at shift share 0.25,
+  the setting tuning proposes as the new default ([ADR 0060](../decisions/0060-default-shift-share-0-25.md)), rather
+  than at the defaults.
 * **The author's rules written down,** in [what "better" means](tuning.md#what-better-means) and an ADR. Calibration
   added rules (V, W and P) and settled some questions only tentatively: a cycle among three of the author's calls,
   settled for W as written, and P kept against one weak call. Written down after a real round, tuning's results can
   show which rules matter. Until then they're leanings, kept in the judge's prompt (version 5, in the lab).
 * **The judge's version 6** (not blocking): the dislike's exchange rate taken out of the text of rules R and T, which
-  version 5 only overrides by saying that P replaces them.
+  version 5 only overrides by saying that P replaces them. With it, the author's notes on batch 7 (2026-12-10, still
+  leanings): rule W says a short rest "can't" be made up later, but a later boon, such as a longer rest, can make up
+  for it, and anything short of a hard constraint can in principle be made up over a long enough time; and rule T's
+  "a like is worth one short rest" holds for one worker's own trade, but may not carry over between workers. Of
+  `real-3`'s 12 steady verdicts, T was among the deciding rules of 10 and W of 4, and they held the likes and rest
+  shares where they are (the shift share's move doesn't rest on them). So once version 6 is written, those verdicts
+  are asked again; the author put both after version 1.0 (2026-12-10).
 * **Batch 5's answers** (not blocking): two pairs asked again on the calibration page, on the lists of ADR 0058.
 
 ## Tuning on longer schedules
