@@ -11,7 +11,7 @@ import enum
 import math
 from collections.abc import Sequence
 
-from tinyscheg.csp.problem import Problem, build_problem, unfillable_slots
+from tinyscheg.csp.problem import Problem, build_problem, shifts_only_a_kept_apart_pair_can_fill, unfillable_slots
 from tinyscheg.csp.search import find_first_schedule
 from tinyscheg.model.schedule_input import PreviousSchedule, ScheduleInput
 from tinyscheg.timing.datetime_range import DateTimeRange
@@ -76,7 +76,7 @@ def check_next_period(schedule_input: ScheduleInput, problem: Problem, assignmen
     """
     this_period = [assignment[slot.index] for slot in problem.new_slots]
     following = build_problem(next_period_input(schedule_input, this_period))
-    if unfillable_slots(following):
+    if unfillable_slots(following) or shifts_only_a_kept_apart_pair_can_fill(following):
         return NextPeriodCheck.NOT_FILLABLE
     result = find_first_schedule(following, max_nodes)
     if result.assignment is not None:

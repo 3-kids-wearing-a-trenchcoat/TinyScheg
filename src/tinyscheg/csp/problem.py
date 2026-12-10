@@ -34,6 +34,8 @@ class Problem:
     new slot, its initial domain. Empty if there's no history, where it's the same as domains. The scoring constants
     are built from it (scoring_domains), so that a worker's worst possible rest deficit doesn't depend on whether
     they were given history slots, only on whether they could have been.
+    never_with[w] holds the indexes of the workers who must never share a new shift with worker w, ascending, whichever
+    of the two named the other (ADR 0061); empty if no worker names anyone, or if not given.
     """
     workers: tuple[Worker, ...]
     shifts: tuple[Shift, ...]
@@ -45,6 +47,7 @@ class Problem:
     fixed: tuple[int | None, ...] = ()
     settings: Settings | None = None
     eligible: tuple[tuple[int, ...], ...] = ()
+    never_with: tuple[tuple[int, ...], ...] = ()
 
     def is_fixed(self, slot_index: int) -> bool:
         """True if the slot is part of the history, with its worker fixed."""
@@ -85,7 +88,8 @@ def build_problem(schedule_input: ScheduleInput) -> Problem:
                    neighbours=difference_constraints(slots, settings.min_rest),
                    min_rest=settings.min_rest,
                    interchangeable=interchangeable_slots(slots),
-                   settings=settings)
+                   settings=settings,
+                   never_with=kept_apart(schedule_input.workers))
 
 
 # --- a schedule with a history (ADR 0031) ---
@@ -127,7 +131,7 @@ def _with_history(schedule_input: ScheduleInput) -> Problem:
             domains.append(tuple(worker for worker in initial_domain(slot, workers) if worker not in taken))
     return Problem(workers=workers, shifts=shifts, slots=slots, domains=tuple(domains), neighbours=neighbours,
                    min_rest=settings.min_rest, interchangeable=interchangeable_slots(slots), fixed=fixed,
-                   settings=whole, eligible=eligible)
+                   settings=whole, eligible=eligible, never_with=kept_apart(workers))
 
 
 def _eligible_then(slot: Slot, previous: PreviousSchedule, workers: Sequence[Worker]) -> tuple[int, ...]:
@@ -257,6 +261,20 @@ def interchangeable_slots(slots: Sequence[Slot]) -> tuple[tuple[int, ...], ...]:
                  for slot in slots)
 
 
+def kept_apart(workers: Sequence[Worker]) -> tuple[tuple[int, ...], ...]:
+    """
+    Find the workers who must never share a shift (ADR 0061)
+    :param workers: all workers, in input order
+    :return: for each worker, the indexes of those kept apart from them, ascending, whichever of the two named the
+    other; empty if no worker names anyone, so that the search can skip the check
+    """
+    if not any(worker.never_with for worker in workers):
+        return ()
+    return tuple(tuple(other_index for other_index, other in enumerate(workers)
+                       if other_index != index and worker.kept_apart_from(other))
+                 for index, worker in enumerate(workers))
+
+
 def unfillable_slots(problem: Problem) -> tuple[Slot, ...]:
     """
     Find the slots no worker can fill, which make the problem unsolvable before any search
@@ -264,3 +282,44 @@ def unfillable_slots(problem: Problem) -> tuple[Slot, ...]:
     :return: the slots whose initial domain is empty, in stable order
     """
     return tuple(slot for slot, domain in zip(problem.slots, problem.domains) if not domain)
+
+
+def shifts_only_a_kept_apart_pair_can_fill(problem: Problem) -> tuple[tuple[Shift, tuple[tuple[int, int], ...]], ...]:
+    """
+    Find the new shifts whose slots can be filled by different workers from their initial domains, but only by putting
+    together workers who must never share a shift, which make the problem unsolvable before any search (ADR 0061). A
+    shift that can't be filled by different workers at all is left to the search's report.
+    :param problem: Problem
+    :return: for each such shift, in stable order, the shift and the kept-apart pairs among its candidates, each as
+    (lower worker index, higher), ascending
+    """
+    if not problem.never_with:
+        return ()
+    found = []
+    for shift in problem.new_shifts:
+        domains = [problem.domains[slot.index] for slot in shift.slots]
+        candidates = sorted({worker for domain in domains for worker in domain})
+        pairs = tuple((first, second) for first in candidates for second in problem.never_with[first]
+                      if first < second and second in candidates)
+        if pairs and _can_fill(domains, ()) and not _can_fill(domains, problem.never_with):
+            found.append((shift, pairs))
+    return tuple(found)
+
+
+def _can_fill(domains: Sequence[Sequence[int]], never_with: Sequence[Sequence[int]]) -> bool:
+    """
+    Whether one shift's slots can each get a different worker from its domain, with no two of them kept apart: a small
+    backtracking search over the shift's few slots, the smallest domain first
+    :param domains: the shift's slots' domains
+    :param never_with: Problem.never_with, or empty to ignore it
+    :return: True if such a filling exists
+    """
+    if not domains:
+        return True
+    position = min(range(len(domains)), key=lambda index: len(domains[index]))
+    rest = [domain for index, domain in enumerate(domains) if index != position]
+    for worker in domains[position]:
+        excluded = {worker, *never_with[worker]} if never_with else {worker}
+        if _can_fill([tuple(other for other in domain if other not in excluded) for domain in rest], never_with):
+            return True
+    return False

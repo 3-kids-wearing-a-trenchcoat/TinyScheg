@@ -36,7 +36,7 @@ _SCORING_FIELDS = {"weights", "workload_power", "neutral_partner", "shift_share"
 _REMOVED_SCORING_FIELDS = {"rest_factor": "no longer a setting: the rest targets are derived from the input "
                                           "(ADR 0036); remove it"}
 _WEIGHT_FIELDS = {"likes", "workload", "rest"}
-_WORKER_FIELDS = {"name", "roles", "unavailable", "likes", "dislikes"}
+_WORKER_FIELDS = {"name", "roles", "unavailable", "likes", "dislikes", "never_with"}
 _POST_FIELDS = {"name", "roles", "length", "time", "variations"}
 _VARIATION_FIELDS = {"time", "roles", "length"}
 
@@ -149,7 +149,9 @@ def _parse_worker(raw: object, index: int, problems: list[str]) -> Worker:
     unavailable = _convert(problems, f"{where}, unavailable", lambda: tuple(_range_list(entry.get("unavailable"))))
     likes = _convert(problems, f"{where}, likes", lambda: frozenset(_string_list(entry.get("likes"))))
     dislikes = _convert(problems, f"{where}, dislikes", lambda: frozenset(_string_list(entry.get("dislikes"))))
-    return Worker(_ok(name), _ok(roles), _ok(unavailable), _ok(likes), _ok(dislikes))
+    never_with = _convert(problems, f"{where}, never_with",
+                          lambda: frozenset(_string_list(entry.get("never_with"))))
+    return Worker(_ok(name), _ok(roles), _ok(unavailable), _ok(likes), _ok(dislikes), _ok(never_with))
 
 
 def _parse_post(raw: object, index: int, problems: list[str]) -> Post:

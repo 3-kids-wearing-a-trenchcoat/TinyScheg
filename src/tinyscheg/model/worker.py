@@ -16,13 +16,15 @@ NAME_SEPARATOR = " & "
 class Worker:
     """
     A worker who can be assigned to slots. Workers are immutable, and hold no scoring or search state.
-    likes and dislikes are names of other workers.
+    likes, dislikes and never_with are names of other workers; never_with names those this worker must never share a
+    shift with, a hard constraint that holds both ways, whichever of the two names it (ADR 0061).
     """
     name: str
     roles: frozenset[str] = frozenset()
     unavailable: tuple[DateTimeRange, ...] = ()
     likes: frozenset[str] = frozenset()
     dislikes: frozenset[str] = frozenset()
+    never_with: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         """Store the collections in their canonical forms, keeping unavailability sorted by time."""
@@ -31,6 +33,7 @@ class Worker:
         object.__setattr__(self, "unavailable", tuple(sorted(self.unavailable)))
         object.__setattr__(self, "likes", frozenset(self.likes))
         object.__setattr__(self, "dislikes", frozenset(self.dislikes))
+        object.__setattr__(self, "never_with", frozenset(self.never_with))
 
     def has_role(self, role: str) -> bool:
         """True if the worker has the role. Every worker has the wildcard role "any"."""
@@ -47,3 +50,7 @@ class Worker:
     def dislikes_worker(self, other: Worker) -> bool:
         """True if this worker dislikes sharing a shift with other."""
         return other.name in self.dislikes
+
+    def kept_apart_from(self, other: Worker) -> bool:
+        """True if this worker and other must never share a shift: either names the other in never_with (ADR 0061)."""
+        return other.name in self.never_with or self.name in other.never_with

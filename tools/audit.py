@@ -69,7 +69,8 @@ class AuditContext:
     shifts: tuple[Shift, ...]
     slots: tuple[Slot, ...]
     likes: tuple[frozenset[int], ...]               # per worker: the likes that count, not those for someone who
-                                                    # dislikes them (ADR 0051)
+                                                    # dislikes them (ADR 0051) or must never share a shift with
+                                                    # them (ADR 0061)
     dislikes: tuple[frozenset[int], ...]
     staffed_availability: tuple[float, ...]          # per worker: hours available while a post is staffed
     away: tuple[tuple[DateTimeRange, ...], ...]       # per worker: when they could neither work nor rest
@@ -185,11 +186,14 @@ def build_context(schedule_input: ScheduleInput, shifts: Sequence[Shift], slots:
         periods = [(schedule_input.settings.period, schedule_input.workers)]
     staffed = merged(staffed or (shift.time for shift in shifts))
     index_of = {worker.name: index for index, worker in enumerate(schedule_input.workers)}
-    dislikes = tuple(frozenset(index_of[name] for name in worker.dislikes) for worker in schedule_input.workers)
+    workers = schedule_input.workers
+    dislikes = tuple(frozenset(index_of[name] for name in worker.dislikes) for worker in workers)
     return AuditContext(
         schedule_input=schedule_input, shifts=tuple(shifts), slots=tuple(slots),
-        likes=tuple(frozenset(index_of[name] for name in worker.likes if index not in dislikes[index_of[name]])
-                    for index, worker in enumerate(schedule_input.workers)),
+        likes=tuple(frozenset(index_of[name] for name in worker.likes
+                              if index not in dislikes[index_of[name]]
+                              and not worker.kept_apart_from(workers[index_of[name]]))
+                    for index, worker in enumerate(workers)),
         dislikes=dislikes,
         staffed_availability=tuple(staffed_hours(staffed, periods, index)
                                    for index in range(len(schedule_input.workers))),
@@ -657,13 +661,16 @@ def keep_undominated(transfers: list[NearbyFix], transfer: NearbyFix) -> None:
 class SearchSpace:
     """
     What the fix search needs about an input: the slots fixes may change (the new period's), who may take each slot
-    (role and availability), every slot's time and shift, and the minimum rest
+    (role and availability), every slot's time and shift, the minimum rest, and for workers who must never share a
+    shift (ADR 0061), whom each is kept apart from and the other slots of each slot's shift
     """
     changeable: tuple[int, ...]
     eligible: tuple[tuple[int, ...], ...]
     times: tuple[DateTimeRange, ...]
     shift_of: tuple[int, ...]
     min_rest: dt.timedelta
+    kept_apart: tuple[frozenset[int], ...]
+    crew_slots: tuple[tuple[int, ...], ...]
 
 
 def search_space(context: AuditContext) -> SearchSpace:
@@ -676,7 +683,13 @@ def search_space(context: AuditContext) -> SearchSpace:
                        for slot in context.slots),
         times=tuple(slot.time for slot in context.slots),
         shift_of=tuple(slot.shift_index for slot in context.slots),
-        min_rest=context.schedule_input.settings.min_rest)
+        min_rest=context.schedule_input.settings.min_rest,
+        kept_apart=tuple(frozenset(other_index for other_index, other in enumerate(workers)
+                                   if other_index != index and worker.kept_apart_from(other))
+                         for index, worker in enumerate(workers)),
+        crew_slots=tuple(tuple(other.index for other in context.shifts[slot.shift_index].slots
+                               if other.index != slot.index)
+                         for slot in context.slots))
 
 
 def too_close(space: SearchSpace, first: int, second: int) -> bool:
@@ -686,13 +699,23 @@ def too_close(space: SearchSpace, first: int, second: int) -> bool:
     return rest <= dt.timedelta(0) or rest < space.min_rest
 
 
-Conflict = tuple[int, int]  # two slots one worker holds too close together, the lower index first
+Conflict = tuple[int, int]  # two slots one worker holds too close together, or two slots of one shift held by workers
+#                             who must never share a shift (ADR 0061); the lower index first
 
 
 def clashes(space: SearchSpace, own: set[int], slot: int, given_away: int | None = None) -> list[Conflict]:
     """The slots a worker holds (but the one they give away) that would be too close to a slot they receive."""
     return [(min(slot, other), max(slot, other)) for other in own
             if other != given_away and too_close(space, slot, other)]
+
+
+def kept_apart_clashes(space: SearchSpace, current: Sequence[int], worker: int, slot: int) -> list[Conflict]:
+    """The other slots of a slot's shift held by workers who must never share a shift with the worker receiving it
+    (ADR 0061). A change never moves two slots of one shift, so the other slots keep their holders."""
+    kept_apart = space.kept_apart[worker]
+    if not kept_apart:
+        return []
+    return [(min(slot, other), max(slot, other)) for other in space.crew_slots[slot] if current[other] in kept_apart]
 
 
 def changes_from(space: SearchSpace, current: Sequence[int], own: Sequence[set[int]],
@@ -711,7 +734,8 @@ def changes_from(space: SearchSpace, current: Sequence[int], own: Sequence[set[i
         holder = current[slot]
         for worker in space.eligible[slot]:
             if worker != holder:
-                yield Step((slot,), (worker,), (holder,)), clashes(space, own[worker], slot)
+                yield (Step((slot,), (worker,), (holder,)),
+                       clashes(space, own[worker], slot) + kept_apart_clashes(space, current, worker, slot))
     moving_set = set(slots)
     for first in slots:
         for second in space.changeable:
@@ -723,7 +747,8 @@ def changes_from(space: SearchSpace, current: Sequence[int], own: Sequence[set[i
                 continue
             low, high = (first, second) if first < second else (second, first)
             yield (Step((low, high), (current[high], current[low]), (current[low], current[high])),
-                   clashes(space, own[other], first, second) + clashes(space, own[one], second, first))
+                   clashes(space, own[other], first, second) + clashes(space, own[one], second, first)
+                   + kept_apart_clashes(space, current, other, first) + kept_apart_clashes(space, current, one, second))
 
 
 def one_change_resolves(conflicts: frozenset[Conflict], fixed_slots: int = 0) -> bool:

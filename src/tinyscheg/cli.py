@@ -18,11 +18,11 @@ from typing import TextIO
 
 from tinyscheg.csp.next_period import NEXT_PERIOD_CHECK_NODES, NextPeriodCheck, check_next_period, next_period_offset
 from tinyscheg.csp.parallel import default_processes, find_best_schedule_in_parallel
-from tinyscheg.csp.problem import Problem, build_problem, unfillable_slots
+from tinyscheg.csp.problem import Problem, build_problem, shifts_only_a_kept_apart_pair_can_fill, unfillable_slots
 from tinyscheg.csp.search import SearchProgress, SearchResult
 from tinyscheg.model.schedule_input import (DEFAULT_ROLE_AWARE_BOUND, ROLE_AWARE_BOUND_AUTO, ROLE_AWARE_BOUND_CHOICES,
                                             ROLE_AWARE_BOUND_OFF, ROLE_AWARE_BOUND_ON, ScheduleInput)
-from tinyscheg.model.shift import Slot
+from tinyscheg.model.shift import Shift, Slot
 from tinyscheg.output.grid import build_grid
 from tinyscheg.output.writers import DEFAULT_EXTENSION, UnsupportedFormatError, write_schedule, writer_for
 from tinyscheg.parsing.input_reader import read_input
@@ -130,10 +130,11 @@ def _run(input_path: pathlib.Path, output_path: pathlib.Path, jobs: int, role_aw
         _error(f"warning: {warning}")
 
     problem = build_problem(schedule_input)
-    unfillable = unfillable_slots(problem)
-    if unfillable:
-        _error("no legal schedule exists:\n" + "\n".join(f"  - no worker can fill {describe_slot(slot)}"
-                                                          for slot in unfillable))
+    reasons = [f"no worker can fill {describe_slot(slot)}" for slot in unfillable_slots(problem)]
+    reasons += [describe_kept_apart(problem, shift, pairs)
+                for shift, pairs in shifts_only_a_kept_apart_pair_can_fill(problem)]
+    if reasons:
+        _error("no legal schedule exists:\n" + "\n".join(f"  - {reason}" for reason in reasons))
         return EXIT_NO_SCHEDULE
     # with a history, the whole schedule's settings: its period runs from the history's start (ADR 0031)
     settings = problem.settings or schedule_input.settings
@@ -320,6 +321,27 @@ def describe_slot(slot: Slot) -> str:
     start, end = slot.time.start, slot.time.end
     end_text = f"{end:%H:%M}" if end.date() == start.date() else f"{end:%Y-%m-%d %H:%M}"
     return f'{slot.post.name}, {start:%Y-%m-%d %H:%M}–{end_text} (role "{slot.role}")'
+
+
+def describe_shift(shift: Shift) -> str:
+    """A shift for messages, e.g. 'front gate, 2025-01-01 02:00–05:00'."""
+    start, end = shift.time.start, shift.time.end
+    end_text = f"{end:%H:%M}" if end.date() == start.date() else f"{end:%Y-%m-%d %H:%M}"
+    return f"{shift.post.name}, {start:%Y-%m-%d %H:%M}–{end_text}"
+
+
+def describe_kept_apart(problem: Problem, shift: Shift, pairs: Sequence[tuple[int, int]]) -> str:
+    """
+    The message for a shift only workers who must never share a shift can fill together (ADR 0061)
+    :param problem: Problem, for the workers' names
+    :param shift: the Shift
+    :param pairs: the kept-apart pairs among its candidates, as worker indexes
+    :return: e.g. 'front gate, 2025-01-01 02:00–05:00 can only be filled by putting together workers who must never
+    share a shift (Jill and Jeff)'
+    """
+    names = "; ".join(f"{problem.workers[first].name} and {problem.workers[second].name}" for first, second in pairs)
+    return (f"{describe_shift(shift)} can only be filled by putting together workers who must never share a shift "
+            f"({names})")
 
 
 def _describe_failure(problem: Problem, result: SearchResult) -> str:

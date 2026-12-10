@@ -16,7 +16,8 @@ from tinyscheg.timing.datetime_range import DateTimeRange
 def hard_constraint_violations(schedule_input: ScheduleInput, slots: Sequence[Slot],
                                assignment: Sequence[int | None]) -> list[str]:
     """
-    Check every hard constraint of a schedule, including the minimum rest after each worker's history shifts
+    Check every hard constraint of a schedule, including the minimum rest after each worker's history shifts, and
+    workers who must never share a shift (ADR 0061; in the schedule's own period, not its history)
     :param schedule_input: ScheduleInput the schedule was made for
     :param slots: the schedule's slots (of its own period), in stable order
     :param assignment: a worker index (into schedule_input.workers) per slot
@@ -43,6 +44,13 @@ def hard_constraint_violations(schedule_input: ScheduleInput, slots: Sequence[Sl
         if not rest_is_enough(later.start - earlier.end, min_rest):
             violations.append(f"slots {first} and {second}: {workers[assignment[first]].name} rests less than "
                               f"{min_rest} between them, or not at all")
+    for first, second in itertools.combinations(range(len(slots)), 2):
+        one, other = assignment[first], assignment[second]
+        if one is None or other is None or slots[first].shift_index != slots[second].shift_index:
+            continue
+        if workers[other].name in workers[one].never_with or workers[one].name in workers[other].never_with:
+            violations.append(f"slots {first} and {second}: {workers[one].name} and {workers[other].name} share a "
+                              f"shift, but must never share one")
     for time, name in history_shifts(schedule_input):
         for slot, worker_index in zip(slots, assignment):
             if worker_index is not None and workers[worker_index].name == name:

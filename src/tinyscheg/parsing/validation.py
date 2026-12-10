@@ -122,14 +122,15 @@ def _duplicate_names(kind: str, names: Iterable[str]) -> list[str]:
 
 def _preference_problems(where: str, worker: Worker, worker_names: set[str]) -> list[str]:
     """
-    Check that a worker's likes and dislikes name other existing workers, and don't name the same worker twice
+    Check that a worker's likes, dislikes and never_with name other existing workers, and that likes and dislikes
+    don't name the same worker (never_with may name anyone else: it overrides both, ADR 0061)
     :param where: str, the worker's location for messages
     :param worker: Worker
     :param worker_names: set of all workers' names
     :return: list of problem messages
     """
     problems = []
-    for field, names in (("likes", worker.likes), ("dislikes", worker.dislikes)):
+    for field, names in (("likes", worker.likes), ("dislikes", worker.dislikes), ("never_with", worker.never_with)):
         for name in sorted(names):  # sets have no stable order; sorting keeps messages deterministic
             if name == worker.name:
                 problems.append(f'{where}, {field}: a worker can\'t list themselves')

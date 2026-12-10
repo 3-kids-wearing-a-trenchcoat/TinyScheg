@@ -40,8 +40,9 @@ class SearchState:
     def assign(self, slot_index: int, worker: int) -> Changes:
         """
         Assign a worker to a slot, then forward check: remove the worker from the domain of every unassigned slot
-        constrained with this one, and keep the slot's unassigned interchangeable slots in ascending worker order:
-        later ones keep only higher workers, earlier ones only lower (ADR 0025)
+        constrained with this one, remove the workers kept apart from them from the shift's other unassigned slots
+        (ADR 0061), and keep the slot's unassigned interchangeable slots in ascending worker order: later ones keep
+        only higher workers, earlier ones only lower (ADR 0025)
         :param slot_index: int, an unassigned slot
         :param worker: int, a worker index in the slot's domain
         :return: the Changes made; if a domain became empty, emptied says which, and the remaining neighbours were
@@ -64,9 +65,38 @@ class SearchState:
             if not self.domains[neighbour]:
                 emptied = neighbour
                 break  # this assignment is a dead end; there's no point in checking further
+        if emptied is None and self.problem.never_with:
+            emptied = self._keep_apart(slot_index, worker, saved)
         if emptied is None and self.problem.interchangeable:
             emptied = self._order_interchangeable(slot_index, worker, saved)
         return Changes(slot_index, tuple(saved), emptied)
+
+    def _keep_apart(self, slot_index: int, worker: int, saved: list[tuple[int, tuple[int, ...]]]) -> int | None:
+        """
+        Remove the workers kept apart from a newly assigned worker from the other unassigned slots of their shift
+        (ADR 0061). History slots are always assigned, so they're never narrowed.
+        :param slot_index: int, the slot just assigned
+        :param worker: int, its worker
+        :param saved: the change record so far, appended to
+        :return: the index of a slot whose domain became empty, or None
+        """
+        excluded = self.problem.never_with[worker]
+        if not excluded:
+            return None
+        problem = self.problem
+        for slot in problem.shifts[problem.slots[slot_index].shift_index].slots:
+            other = slot.index
+            if other == slot_index or self.assigned[other] is not None:
+                continue
+            domain = self.domains[other]
+            kept = tuple(candidate for candidate in domain if candidate not in excluded)
+            if len(kept) == len(domain):
+                continue
+            saved.append((other, domain))
+            self.domains[other] = kept
+            if not kept:
+                return other
+        return None
 
     def _order_interchangeable(self, slot_index: int, worker: int,
                                saved: list[tuple[int, tuple[int, ...]]]) -> int | None:
