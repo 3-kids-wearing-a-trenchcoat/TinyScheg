@@ -9,22 +9,23 @@ When something is deferred, it goes both into [Later](#later) here and into
 
 **Where it stands:** TinyScheg works end to end. Phases 1–7 built it, from reading the input to writing the best
 schedule, with schedules that follow on from earlier ones; Phases 8–12 made the search faster and checked its defaults
-on longer schedules; Phase 13 makes the development audit reliable, and only its last step, the docs, is left.
+on longer schedules; Phase 13 made the development audit reliable.
 Phase 14 tuned the scoring with the audit and a language-model judge applying the author's rules: the first real
 round of tuning moved shift share to 0.25; with the rest target changed to the shift just done, three more rounds
 found nothing better, so 0.25 is the new default, the worker panel having found no grievance the audit misses at it.
 The author closed the phase with the tuning plausible (2026-12-10); the author's review of the verdicts and the rules
-written down wait until after version 1.0, which is planned next.
+written down wait until after version 1.0. Phase 15 prepares that first release: a graphical interface, workers who
+must never share a shift, and distribution needing no installation.
 
 In detail: Phases 1–8 complete (Phase 8 on 2026-11-15); the penalty's parts made flat after Phase 7 ([ADR 0032](decisions/0032-flat-penalty-parts.md)); PyPy for development runs ([ADR 0033](decisions/0033-pypy-for-development-runs.md)); never back to back ([ADR 0034](decisions/0034-never-back-to-back.md)); Phase 9, parallel search, complete
 (2026-11-15); Phase 10, the defaults on long schedules, complete (2026-11-16); Phase 11, faster search through the
-bounds, complete (2026-11-18); Phase 12, where speed is left on the table, closed by the author (2026-11-19); Phase 13, a reliable audit, started
-(2026-11-19; steps 1 to 4, the decisions, the design, the rebuilt audit and its validation, done; step 4 changed the
-audit's rules in [ADRs 0051](decisions/0051-the-audit-after-reading-cards-by-hand.md) and 0053–0055, with a worker
+bounds, complete (2026-11-18); Phase 12, where speed is left on the table, closed by the author (2026-11-19); Phase 13, a reliable audit, complete
+(2026-11-19 to 2026-12-10; steps 1 to 4, the decisions, the design, the rebuilt audit and its validation, done;
+step 4 changed the audit's rules in [ADRs 0051](decisions/0051-the-audit-after-reading-cards-by-hand.md) and 0053–0055, with a worker
 panel, [ADR 0052](decisions/0052-a-worker-panel-as-a-check-on-the-audit.md); step 5, the panel's instructions
 from the lab, [ADR 0056](decisions/0056-the-worker-panel-states-when-each-complaint-counts.md), done 2026-11-30;
-step 6, the docs, next); Phase 14, tuning with the audit and a judge, closed by the author (2026-12-10; step 1, facts on harder
-inputs, done; step 2, calibrating the rules and the judge, far enough to start: the judge's fifth version, the author's
+step 6, the docs, 2026-12-10); Phase 14, tuning with the audit and a judge, closed by the author (2026-12-10;
+step 1, facts on harder inputs, done; step 2, calibrating the rules and the judge, far enough to start: the judge's fifth version, the author's
 calls on batches 1 to 5 (some tentative), the audit's avoidable events counted as those a harmless fix removes,
 [ADR 0057](decisions/0057-avoidable-events-are-those-a-harmless-fix-removes.md), and two schedules compared against the
 typical rest they share, [ADR 0058](decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md);
@@ -34,7 +35,8 @@ real round done, 2026-12-09, moving shift share to 0.25; then the rest target ow
 accepted and coded before more rounds; `real-3`'s three rounds under it found no better setting, 2026-12-10, and on
 the held-back inputs 0.25 won 2 and lost 1; the worker panel on the hard tier at 0.25 found no grievance the audit
 misses; [ADR 0060](decisions/0060-default-shift-share-0-25.md), the new default shift share, accepted; step 4, the
-author's review of the verdicts, and the rules written down, deferred until after version 1.0).
+author's review of the verdicts, and the rules written down, deferred until after version 1.0); Phase 15, a first
+release, started (2026-12-10; the order agreed with the author; step 1, clearing the decks, under way).
 
 ## Phase 1: Walking skeleton
 
@@ -707,7 +709,9 @@ answer, the audit asserts only what holds under every reasonable answer.
       medium effort, high for schedules longer than 48 hours with their history, asking an empty reply with no
       thinking again once; its tests, and the lab's scripts reading the committed instructions. The ported tool
       writes the lab's inputs byte for byte, with and without the cues
-- [ ] **6. Docs:** the how-to, the status table, future work
+- [x] **6. Docs:** the how-to, the status table, future work (done 2026-12-10, in Phase 15's first step: the guide
+      to [auditing a schedule](how-to/audit-a-schedule.md) rewritten for the new report and sampler; the status table
+      given the schedule checker and the tuning tool; future work already up to date)
 
 ## Phase 14: Tuning with the audit and a judge
 
@@ -936,6 +940,49 @@ folder outside the repository (git-ignored); moving any of it into the program's
       changes and new defaults recorded as ADRs (the rest weight of 0.3 in [Later](#later) is one candidate). Deferred
       until after version 1.0 (the author, 2026-12-10), with the judge's version 6; in [Later](#later)
 
+## Phase 15: A first release (version 1.0)
+
+The aim (the author's, 2026-12-09): with the tuning plausible, finish what a first release needs and release version
+1.0; after it, the work is improving a working program rather than building one. A graphical interface is a condition
+for it, since few would use TinyScheg through the command line and input files. The order was agreed with the author
+on 2026-12-10; the details of each step are still open.
+
+- [ ] **1. Clear the decks:** Phase 13's docs step (done 2026-12-10); the tuning explanation brought up to Phase 14
+      ([tuning with a judge](explanation/tuning.md#tuning-with-a-judge-phase-14)); statements gone out of date: the
+      docs site, published since 2026-11-24, and the project's status in `CLAUDE.md` (the author's file)
+- [ ] **2. Workers who must never share a shift,** as a hard constraint
+      ([future work](explanation/future-work.md#workers-who-must-never-share-a-shift)): the design (how the input
+      names them, whether it's always mutual, how a schedule it makes impossible is reported), an ADR, the code (the
+      search and its forward checking, the schedule checker, the input's validation) and the docs. Before the
+      interface, which edits it; the only change to the search
+- [ ] **3. Platform checks,** before the interface and the packaging are chosen:
+    - [ ] The parallel search's start-up where processes are spawned (Windows, macOS), measured on Linux by forcing
+      it, and the default reconsidered if need be
+    - [ ] Whether the dependencies install on PyPy on Windows (psutil, the only compiled one)
+    - [ ] The packaging chosen: a folder with a portable PyPy and a launcher, or a CPython bundle
+    - [ ] Optional, if time allows (the author, 2026-12-10): a lab measurement of the search's hottest parts
+      rewritten in Cython with C types, on CPython against PyPy. Compiling the code as it is (mypyc, 2026-11-13) was
+      slower than PyPy, but says nothing about code written with C types. Its result bears on the packaging; Cython
+      is a new library, so it needs the author's permission
+      ([future work](explanation/future-work.md#faster-search-by-non-heuristic-means))
+- [ ] **4. The graphical interface,** alongside the command line. The toolkit is still open: a page in the browser,
+      opened automatically and served to this computer only, or Qt (discussed 2026-12-10). Either way, in two parts:
+    - [ ] **4a. The search as a separate program** that the interface starts: progress, warnings, each new best
+      schedule and the result reported as lines it reads, and a request to stop that keeps the best schedule, as
+      Ctrl+C does. The interface then depends only on the input format and those lines, not on the search's insides,
+      and can show the best schedule so far while the search runs
+    - [ ] **4b. The interface:** open and save an input; edit the workers, posts, period and preferences; run, with
+      progress and a stop button; view the grid and export it (CSV, XLSX, ODS); continue to the next period with
+      the history; show pairs of workers whose preferences conflict, and the warnings
+- [ ] **5. Distribution needing no installation:** per platform, one obvious file to click, for Windows and Linux,
+      possibly macOS, tested on each
+- [ ] **6. The release:** a version number, the README, a getting-started guide for the interface, a changelog.
+      Merging into `main`, pushing and tagging are the author's
+
+Left in [Later](#later) for now: explaining more fully why an input is infeasible, forcing a worker into a shift,
+dangling shifts, roles in the output and right-to-left sheets. Still to decide: whether to change the example, which
+leaves the next period no legal schedule, since it's the first input a new user runs.
+
 ## Later
 
 Not scheduled; see [Future work](explanation/future-work.md) for each.
@@ -976,7 +1023,7 @@ Not scheduled; see [Future work](explanation/future-work.md) for each.
       worker's best set of slots found on its own, covering roles, overlaps, rest and workload together (too costly
       at every node; suggested 2026-11-16)
 - [ ] Parallel search where processes are spawned (Windows, macOS): measure the start-up cost, and reconsider the
-      default if need be, before distribution
+      default if need be, before distribution (scheduled in [Phase 15](#phase-15-a-first-release-version-10), step 3)
 - [ ] Explaining more fully why an input is infeasible
 - [x] Audit: why some samples have no easy fix at all (e.g. seed 150 of the example); answered in Phase 13, step 1
       (2026-11-19): requiring each step of a fix to be harmless, though each complaint there has a fix of 2 or 3
@@ -1021,9 +1068,12 @@ Not scheduled; see [Future work](explanation/future-work.md) for each.
 - [ ] Time and post preferences
 - [ ] Forcing a specific worker into a specific shift (low priority)
 - [ ] Workers who must never share a shift, as a hard constraint for those who truly can't work together; dislikes
-      stay a preference (deferred by the author, 2026-12-04; planned for a first release, 2026-12-09)
+      stay a preference (deferred by the author, 2026-12-04; planned for a first release, 2026-12-09; scheduled in
+      [Phase 15](#phase-15-a-first-release-version-10), step 2)
 - [ ] Right-to-left spreadsheets
-- [ ] Docs: tutorials, generated API reference, publishing the site
+- [ ] Docs: tutorials, generated API reference (the site is published since 2026-11-24)
 - [ ] A graphical interface, for people who don't use the command line, alongside it: a condition for a first release
-      (the author, 2026-12-09), showing pairs of workers whose preferences conflict
-- [ ] Distribution needing no installation, run by clicking one obvious file (command line or GUI), for Windows and Linux, possibly macOS
+      (the author, 2026-12-09), showing pairs of workers whose preferences conflict (scheduled in
+      [Phase 15](#phase-15-a-first-release-version-10), step 4)
+- [ ] Distribution needing no installation, run by clicking one obvious file (command line or GUI), for Windows and
+      Linux, possibly macOS (scheduled in [Phase 15](#phase-15-a-first-release-version-10), step 5)

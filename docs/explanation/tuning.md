@@ -15,7 +15,9 @@ point, not final, but they shape how every later output is read, so the method i
 > [the weight re-check](#the-weight-re-check-2026-11-14)). On 48-hour schedules they hold too, for now
 > ([the 48-hour check](#the-48-hour-check-2026-11-1516)). [Reading the audit](#reading-the-audit) rebuilt in
 > [Phase 13](../roadmap.md#phase-13-a-reliable-audit) is implemented: `tools/tune.py` records and reports the new
-> audit's measures; the finished stages are audited again in Phase 13's step 4.
+> audit's measures; the finished stages are audited again in Phase 13's step 4. Phase 14 then compared settings with
+> a language-model judge applying the author's rules, and moved the shift share to 0.25
+> ([ADR 0060](../decisions/0060-default-shift-share-0-25.md); see [tuning with a judge](#tuning-with-a-judge-phase-14)).
 
 > [!WARNING]
 > **The audit was rebuilt** in Phase 13 (decided 2026-11-19,
@@ -318,6 +320,43 @@ accepted for now ([Future work](future-work.md#search-time-on-48-hour-first-peri
 found its best schedule early (seed 3009, left out, only after 3¾ hours of 6), and second periods, with history, are
 much faster.
 
+## Tuning with a judge (Phase 14)
+
+> [!NOTE]
+> **Done** (2026-12-01 to 2026-12-10), in a lab folder outside the repository: the loop and the judge's instructions
+> aren't in `tools/`, which would need the author's approval. Its result is
+> [ADR 0060](../decisions/0060-default-shift-share-0-25.md). The author's rules the judge applied aren't written down
+> here yet: they stay leanings until after version 1.0
+> ([future work](future-work.md#phase-14s-lean-order-what-comes-after-the-first-real-round)).
+
+Reading cards by hand doesn't scale, so [Phase 14](../roadmap.md#phase-14-tuning-with-the-audit-and-a-judge) split
+the work three ways: the audit finds the facts, checked by the
+[worker panel](../decisions/0052-a-worker-panel-as-a-check-on-the-audit.md); the author's rules say which set of
+problems is worse, and a language model, the **judge**, applies them to pairs of schedules; and which settings to try
+next is mechanical.
+
+* **The inputs** are the hard tier ([benchmark inputs](#benchmark-inputs)): 9 inputs of 24 hours, each continued for
+  a second 24 hours with the first as its history; 6 for tuning, 3 held back.
+* **Two settings are compared** on one input and period, in this order: the same schedules are even; otherwise
+  dominance against the typical rest both schedules share decides
+  ([ADR 0058](../decisions/0058-two-schedules-compared-against-the-typical-rest-they-share.md)); otherwise the judge,
+  given both audits, both schedules and every worker's hours, but never which schedule dominates. It's asked both
+  ways round and twice each way, and counts only if all four answers agree.
+* **The loop:** each round, each parameter (the likes and rest shares, the neutral partner, the shift share and the
+  workload power) gets a challenger one step either side of the leader, compared with it on the 6 tuning inputs, each
+  period alone and the second after a fixed first. A challenger with at least 2 net wins and no net loss by dominance
+  replaces the leader; with none, the steps halve, down to a floor. A challenger's remaining pairs are left unjudged
+  once it can no longer qualify.
+* **The results:** from the defaults, shift share 0.25 won 2 to 0 (one by dominance, one by the judge, whose call the
+  author agreed with), and no other challenger qualified. With the rest target changed to the shift just done
+  ([ADR 0059](../decisions/0059-the-rest-target-is-owed-to-the-shift-just-done.md)), three rounds from 0.25 found
+  nothing better: of 312 comparisons, 239 were the same schedules, 26 decided by dominance (all for 0.25) and 12 of the
+  25 judged steadily (8 for 0.25). On the held-back inputs, 0.25 won 2 and lost 1 against 0.5, and the worker panel at
+  0.25 found no grievance the audit misses. So the default shift share became 0.25; the other defaults stand.
+* **Left for after version 1.0:** the author's review of a sample of the verdicts (Phase 14's step 4), the rules
+  written down, and the judge's next version, which takes in the author's doubts about two of its rules (rule T, a
+  like worth one short rest, between different workers; rule W, a short rest that can't be made up later).
+
 ## Known limits
 
 * Tuning to the audit's quirks: reading cards by hand at the last stage guards against it.
@@ -330,6 +369,10 @@ much faster.
   are flagged in the report and never compared.
 * The audit can't see levelling down, or who's better off than whom by how much beyond the events: those are left
   to the measures that don't come from it, and to reading cards by hand.
+* Phase 14 compared settings on the hard tier alone: loose 24-hour inputs, with no tight ones and no longer periods.
+  The judge's verdicts that kept the likes and rest shares where they are mostly rest on rules T and W, which the
+  author has since questioned ([ADR 0060](../decisions/0060-default-shift-share-0-25.md)); the shift share's move
+  doesn't.
 * The parameters were chosen on 16 to 24 hours, so that branch and bound finishes; the longer tiers check that
   results carry over. Since a period of 24 hours or less is itself the day, load within a day can only be studied on
   the 48-hour tier ([the 48-hour check](#the-48-hour-check-2026-11-1516)), which keeps only inputs searched within 2

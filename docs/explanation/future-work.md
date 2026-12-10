@@ -487,7 +487,9 @@ pocket sooner, or pruning more. The other way is to run the same search faster, 
   sequential order and that number deciding ties, the schedule is the same as in one process, and 8 processes ran
   about 7.6 times faster on 8 cores. Still to measure: where processes are spawned rather than forked (Windows,
   macOS), each loads and warms up on its own, a cost short runs would feel; it should be measured there, and the
-  default reconsidered if need be, before [distribution](#accessibility-for-non-technical-users).
+  default reconsidered if need be, before [distribution](#accessibility-for-non-technical-users). Scheduled in
+  [Phase 15](../roadmap.md#phase-15-a-first-release-version-10)'s platform checks (2026-12-10), measured on Linux by
+  forcing processes to be spawned.
 * **Rewriting the hot modules in another language**, such as the search and scoring in a compiled language, called
   from Python. *Decided against for now (2026-11-15).* It's the one option with much potential left, but it needs a
   build toolchain, either gives up PyPy or keeps two implementations, complicates the simple
@@ -495,7 +497,11 @@ pocket sooner, or pruning more. The other way is to run the same search faster, 
   for the results to stay the same. The profile then showed one hot function (the whole-slot estimate), since made
   cheaper, rather than a slow language throughout; with the example taking about 2 seconds in parallel, and long
   schedules limited by how much is pruned rather than by the cost of each node, it isn't worth that cost. To be
-  reconsidered only if a real need appears that pruning can't meet.
+  reconsidered only if a real need appears that pruning can't meet. *Reopened as an optional measurement* in
+  [Phase 15](../roadmap.md#phase-15-a-first-release-version-10) (the author, 2026-12-10): mypyc (below) compiled the
+  code as it is, with every value still a Python object, which says nothing about code written with C types, such as
+  Cython's typed mode. The measurement: the hottest parts rewritten that way in the lab, timed on CPython against
+  PyPy, before anything is decided.
 
 Any of these must keep the result deterministic and exactly the same (the same best penalty, and the same schedule
 among equally good ones, or a rule for which one is kept), and adding a library needs the usual justification
@@ -839,14 +845,15 @@ open: about half the generated 48-hour inputs took over half an hour to search, 
 
 * **Tutorials**, now that TinyScheg runs end to end.
 * **A generated API reference** (e.g. mkdocstrings), replacing the hand-written pages in `docs/reference/api/`.
-* **Publishing the docs site**, e.g. to GitHub Pages.
+* **Publishing the docs site**, e.g. to GitHub Pages. *Done* on 2026-11-24.
 
 ## Accessibility for non-technical users
 
 > [!WARNING]
 > **Not yet implemented.** For once TinyScheg is finished and working, to make it usable by people who don't work
 > with the command line. The graphical interface is a condition for a first release (the author, 2026-12-09), since
-> few would use TinyScheg through the command line and input files.
+> few would use TinyScheg through the command line and input files. Both are scheduled in
+> [Phase 15](../roadmap.md#phase-15-a-first-release-version-10) (2026-12-10).
 
 * **A graphical interface.** A GUI for people put off by the command line, alongside the command-line interface
   rather than replacing it. It shows the pairs of workers whose preferences conflict (one likes the other, who
