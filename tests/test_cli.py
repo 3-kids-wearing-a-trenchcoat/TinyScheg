@@ -8,6 +8,8 @@ from openpyxl import load_workbook
 from schedule_checker import hard_constraint_violations
 import io
 import os
+import subprocess
+import sys
 
 from tinyscheg import cli
 from tinyscheg.cli import (EXIT_INTERRUPTED, EXIT_NO_SCHEDULE, EXIT_SUCCESS, EXIT_USAGE, default_output_path,
@@ -106,6 +108,31 @@ def test_end_to_end(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) 
     assert progress and all(line.startswith("tinyscheg: found penalty ") for line in progress)
     assert progress[-1].startswith(f"tinyscheg: found penalty {score(constants, assignment).total:.2f} after ")
 
+
+def test_stdout_escapes_what_its_encoding_lacks(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # as on Windows, where redirected standard output uses the code page: a path outside it is escaped, not a crash
+    stdout = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", stdout)
+    folder_name = "\u0141\u00f3d\u017a"  # Polish letters, two of them (L and z with marks) missing from cp1252
+    escaped_folder_name = "\\u0141\u00f3d\\u017a"
+    output = tmp_path / folder_name / "schedule.csv"
+    output.parent.mkdir()
+    assert main([str(write(tmp_path, SMALL)), "-o", str(output)]) == EXIT_SUCCESS
+    stdout.flush()
+    wrote = stdout.buffer.getvalue().decode("cp1252").splitlines()[0]
+    expected_path = str(output).replace(folder_name, escaped_folder_name)
+    assert wrote == f"wrote {expected_path}: 5 shifts, 8 slots, 5 workers"
+
+
+def test_a_spawned_process_does_not_load_the_command_line() -> None:
+    # each process the parallel search spawns imports src/main.py under the name __mp_main__; it needs none of the CLI
+    main_path = pathlib.Path(__file__).parents[1] / "src" / "main.py"
+    check = (f"import runpy, sys; runpy.run_path({str(main_path)!r}, run_name='__mp_main__'); "
+             "print('tinyscheg.cli' in sys.modules)")
+    environment = {**os.environ, "PYTHONPATH": str(main_path.parent)}
+    completed = subprocess.run([sys.executable, "-c", check], capture_output=True, text=True, env=environment,
+                               check=True)
+    assert completed.stdout.strip() == "False"
 
 
 # --- the role-aware bound setting (ADR 0047) ---

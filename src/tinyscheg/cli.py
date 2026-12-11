@@ -8,6 +8,7 @@ import argparse
 import ctypes
 import dataclasses
 import datetime as dt
+import io
 import os
 import pathlib
 import shutil
@@ -51,6 +52,9 @@ CLEAR_LINE = "\x1b[2K"
 # Windows console API values, for switching a console to understanding the terminal codes
 WINDOWS_STD_ERROR_HANDLE = -12
 WINDOWS_VIRTUAL_TERMINAL_PROCESSING = 0x0004
+# What standard output does with a character its encoding lacks (on Windows, redirected output uses the code page):
+# writes an escape such as Ł, as standard error always does, rather than crashing
+STDOUT_ENCODING_ERRORS = "backslashreplace"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -61,6 +65,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     input, 130 if interrupted. Nothing is written unless a schedule was found; when the search is interrupted with
     Ctrl+C, the best schedule found so far is written, if there is one (ADR 0035).
     """
+    _escape_what_stdout_cannot_encode()
     arguments = _parser().parse_args(argv)
     input_path = pathlib.Path(arguments.input)
     output_path = pathlib.Path(arguments.output) if arguments.output else default_output_path(input_path)
@@ -70,6 +75,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     except KeyboardInterrupt:
         _error("interrupted; no schedule written")
         return EXIT_INTERRUPTED
+
+
+def _escape_what_stdout_cannot_encode() -> None:
+    """Make standard output write escapes for characters its encoding lacks, instead of crashing."""
+    if isinstance(sys.stdout, io.TextIOWrapper):  # not, for instance, when there's no standard output at all
+        sys.stdout.reconfigure(errors=STDOUT_ENCODING_ERRORS)
 
 
 def default_output_path(input_path: pathlib.Path) -> pathlib.Path:
