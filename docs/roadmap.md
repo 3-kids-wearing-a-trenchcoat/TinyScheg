@@ -38,7 +38,7 @@ misses; [ADR 0060](decisions/0060-default-shift-share-0-25.md), the new default 
 author's review of the verdicts, and the rules written down, deferred until after version 1.0); Phase 15, a first
 release, started (2026-12-10; the order agreed with the author; step 1, clearing the decks, done; step 2, workers
 who must never share a shift, done, [ADR 0061](decisions/0061-workers-who-must-never-share-a-shift.md); step 3, the
-platform checks, next).
+platform checks, started: spawned processes measured on Linux, 2026-12-11).
 
 ## Phase 1: Walking skeleton
 
@@ -967,8 +967,10 @@ on 2026-12-10; the details of each step are still open.
       (2026-12-10; also the domain model, the glossary, the API reference, the command line's errors, the status
       table, the README and the example input)
 - [ ] **3. Platform checks,** before the interface and the packaging are chosen:
-    - [ ] The parallel search's start-up where processes are spawned (Windows, macOS), measured on Linux by forcing
-      it, and the default reconsidered if need be
+    - [x] The parallel search's start-up where processes are spawned (Windows, macOS), measured on Linux by forcing
+      it, and the default reconsidered if need be (done 2026-12-11: schedules identical; start-up cut by loading the
+      command line only in the main process; the default kept; standard output made to escape what its encoding
+      lacks; [Parallel search](explanation/search-algorithm.md#parallel-search))
     - [ ] Whether the dependencies install on PyPy on Windows (psutil, the only compiled one)
     - [ ] The packaging chosen: a folder with a portable PyPy and a launcher, or a CPython bundle
     - [ ] Optional, if time allows (the author, 2026-12-10): a lab measurement of the search's hottest parts

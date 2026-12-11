@@ -474,8 +474,8 @@ gave 4–5% in the program, and this would likely give a similar few percent.
 > 2026-11-13 ([ADR 0033](../decisions/0033-pypy-for-development-runs.md)); parallel search on 2026-11-15
 > ([ADR 0041](../decisions/0041-parallel-search-with-the-sequential-result.md)), and the same day the bound without
 > its whole-slot part checked first ([Search performance](#search-performance)). A compiled core and domains as
-> bitsets were decided against for now (below). Still open: measuring parallel search where processes are spawned
-> (below).
+> bitsets were decided against for now (below). Parallel search where processes are spawned measured on Linux on
+> 2026-12-10 (below).
 
 Everything under [Search performance](#search-performance) speeds the search up by searching smarter: finding a good
 pocket sooner, or pruning more. The other way is to run the same search faster, without changing what it explores:
@@ -485,11 +485,20 @@ pocket sooner, or pruning more. The other way is to run the same search faster, 
   so that each prunes on the best found by any. *Done on 2026-11-15*
   ([ADR 0041](../decisions/0041-parallel-search-with-the-sequential-result.md)): with the subtrees numbered in the
   sequential order and that number deciding ties, the schedule is the same as in one process, and 8 processes ran
-  about 7.6 times faster on 8 cores. Still to measure: where processes are spawned rather than forked (Windows,
-  macOS), each loads and warms up on its own, a cost short runs would feel; it should be measured there, and the
-  default reconsidered if need be, before [distribution](#accessibility-for-non-technical-users). Scheduled in
-  [Phase 15](../roadmap.md#phase-15-a-first-release-version-10)'s platform checks (2026-12-10), measured on Linux by
-  forcing processes to be spawned.
+  about 7.6 times faster on 8 cores. Where processes are spawned rather than forked (Windows, macOS), each loads and
+  warms up on its own: *measured on Linux by forcing it* (2026-12-10, in
+  [Phase 15](../roadmap.md#phase-15-a-first-release-version-10)'s platform checks;
+  [Parallel search](search-algorithm.md#parallel-search)). The schedules stay identical; starting costs a fraction
+  of a second, about 1 s on PyPy in the worst case measured, once `src/main.py` stopped loading the command line in
+  each process; the default of one process per physical core is kept. Linux stands in for correctness and for each
+  process's own start-up work, not for how fast Windows creates processes (slower, and antivirus software may add to
+  it), nor for whether they start together or one after another, which depends on the size of the pipes the problem
+  is sent through (Microsoft doesn't document the default); a run on Windows would place it. Found along the way,
+  for the [packaging](#accessibility-for-non-technical-users): on Windows, PyPy 3.11 can't run more than about 60
+  processes (which matters only with 61 or more physical cores; CPython 3.13 has no such limit); on runs under about 3 s, CPython with spawned processes
+  beat PyPy, whose processes each warm up their compiler alone, while on longer runs PyPy is far ahead; and standard
+  output on Windows uses the code page when redirected, so characters outside it are now written as escapes rather
+  than crashing the program (a graphical interface reading the search's output should ask for UTF-8).
 * **Rewriting the hot modules in another language**, such as the search and scoring in a compiled language, called
   from Python. *Decided against for now (2026-11-15).* It's the one option with much potential left, but it needs a
   build toolchain, either gives up PyPy or keeps two implementations, complicates the simple

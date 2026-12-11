@@ -224,6 +224,16 @@ run. On the example and the benchmark inputs, 8 processes ran about 7.6 times fa
 all (on 8 cores; more processes than cores add little). The progress, the best schedules found and Ctrl+C work as in
 one process; the main process gathers them from the others.
 
+On Linux the processes are forked, copies of the main one. On Windows and macOS they're **spawned**: each starts a
+fresh interpreter, imports what it needs and receives the problem, and on PyPy warms up its compiler alone. Measured
+on Linux with spawning forced (2026-12-10, 12 processes): the schedules are byte-identical to forked and one-process
+runs, and starting costs about 0.2 s on PyPy (0.1 s on CPython) when the processes start together. Python starts them
+one after another, and each may have to wait for the one before if the problem doesn't fit in the pipe it's sent
+through, which on Linux it does; with pipes shrunk to 4 KB, to stand in for the worst case, starting took about 1 s
+on PyPy (0.55 s on CPython). Even then, one process per physical core still paid off on every input measured. To
+keep this low, `src/main.py` loads the command line only when run as the program, since each spawned process
+imports it.
+
 ## Progress
 
 > [!NOTE]

@@ -92,6 +92,10 @@ wrote exampleInput_schedule.csv: 12 shifts, 17 slots, 9 workers
 penalty 20.26 (likes 3.52, workload 32.65, rest 0.87), the best possible
 ```
 
+A character standard output's encoding lacks, such as a letter in a path outside the Windows code page when the
+output is redirected, is written as an escape such as `\u0141` (`STDOUT_ENCODING_ERRORS`), as standard error does,
+rather than stopping the program.
+
 The penalty and each part are at least 0, each part in its own units ([Scoring](../explanation/scoring.md)); only
 differences between schedules mean anything. They're shown to `PENALTY_DECIMALS` (2) decimals; the
 seconds in plain progress lines to `ELAPSED_DECIMALS` (0), and the share finished to `PERCENT_DECIMALS` (1).
