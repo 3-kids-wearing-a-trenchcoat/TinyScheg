@@ -8,7 +8,10 @@ Sources: [`src/tinyscheg/scoring/constants.py`](https://github.com/3-kids-wearin
 See [Scoring](../../explanation/scoring.md) for the formulas and why, and
 [`ScoringParameters`](schedule-input.md#class-scoringparameterslikes_weight-workload_weight-rest_weight-workload_power-neutral_partner-shift_share)
 for the parameters. The package depends only on `model` and `timing`: it receives slots, shifts, workers and domains
-as plain data, and the search will use it rather than the other way round. All durations are in hours, as `float`.
+as plain data, and the search uses it rather than the other way round. All durations are in hours, as `float`.
+All four modules have a `.pxd` file beside them declaring C types, and are compiled with Cython for CPython
+([ADR 0064](../../decisions/0064-cpython-with-compiled-scoring-in-one-file.md),
+[Development setup](../../how-to/development-setup.md#compiling-the-scoring)); PyPy runs them as plain Python.
 
 ## `constants` module
 
@@ -318,8 +321,8 @@ short of a whole slot still allows it), `ROUNDING_MARGIN = 1e-9`.
 The evaluator is most of the search's time, so it's written for speed: one evaluator (`_OwnEvaluator`), reused and
 refilled for every bound, keeps each worker's sets as a table of plain numbers in arrays, and computes each
 candidate's term in place, with plain comparisons and the second candidate only where it differs. `_floor` and
-`_floor_divide` are written out so that the module gives Python's results when compiled with Cython, which the
-`.pxd` files beside the modules prepare for ([future work](../../explanation/future-work.md#faster-search-by-non-heuristic-means)).
+`_floor_divide` are written out so that the module gives Python's results when compiled with Cython, whose own
+versions of them differ ([Development setup](../../how-to/development-setup.md#compiling-the-scoring)).
 
 ## `incremental` module
 

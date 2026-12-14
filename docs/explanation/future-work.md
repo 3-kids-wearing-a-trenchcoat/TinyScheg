@@ -475,7 +475,8 @@ gave 4–5% in the program, and this would likely give a similar few percent.
 > ([ADR 0041](../decisions/0041-parallel-search-with-the-sequential-result.md)), and the same day the bound without
 > its whole-slot part checked first ([Search performance](#search-performance)). A compiled core and domains as
 > bitsets were decided against for now (below). Parallel search where processes are spawned measured on Linux on
-> 2026-12-10 (below).
+> 2026-12-10 (below). The scoring then rewritten and compiled with Cython after all (2026-12-14,
+> [ADR 0064](../decisions/0064-cpython-with-compiled-scoring-in-one-file.md); *Rewriting the hot modules*, below).
 
 Everything under [Search performance](#search-performance) speeds the search up by searching smarter: finding a good
 pocket sooner, or pruning more. The other way is to run the same search faster, without changing what it explores:
@@ -497,7 +498,8 @@ pocket sooner, or pruning more. The other way is to run the same search faster, 
   start-up takes about 1 s on CPython and 1.8 s on PyPy (3.3 s and 6.4 s before `src/main.py`'s change), growing
   with the number of processes; the default still pays off. Found along the way,
   for the [packaging](#accessibility-for-non-technical-users): on Windows, PyPy 3.11 can't run more than about 60
-  processes (which matters only with 61 or more physical cores; CPython 3.13 has no such limit); on runs under about 3 s, CPython with spawned processes
+  processes (which matters only with 61 or more physical cores; CPython 3.13 has no such limit, and the release uses
+  CPython, ADR 0064); on runs under about 3 s, CPython with spawned processes
   beat PyPy, whose processes each warm up their compiler alone, while on longer runs PyPy is far ahead; and standard
   output on Windows uses the code page when redirected, so characters outside it are now written as escapes rather
   than crashing the program (a graphical interface reading the search's output should ask for UTF-8; PyPy on
@@ -508,9 +510,9 @@ pocket sooner, or pruning more. The other way is to run the same search faster, 
   [ADR 0062](../decisions/0062-counting-physical-cores-without-psutil.md)); PyPy sometimes fails
   to create the parallel search's shared memory on Windows (`FileExistsError: Cannot find name for new mmap`, from
   the standard library's `multiprocessing`, seen in 3 tests but in none of 30 separate runs; CPython doesn't; a
-second round on the virtual machine found it certain from the second search in one process, and the cause, since
-fixed, [Search algorithm](search-algorithm.md#parallel-search), though the fix is still to be checked on Windows,
-left for later by the author, 2026-12-14);
+  second round on the virtual machine found it certain from the second search in one process, and the cause, since
+  fixed, [Search algorithm](search-algorithm.md#parallel-search), though the fix is still to be checked on Windows,
+  left for later by the author, 2026-12-14);
   and the development tool `tools/benchmarks/generate.py` doesn't run on Windows, since it times out with a Unix-only
   signal.
 * **Rewriting the hot modules in another language**, such as the search and scoring in a compiled language, called
@@ -581,7 +583,7 @@ benchmark inputs, under CPython and PyPy:
 * **mypyc** (compiling `csp/` and `scoring/` to C extensions): 2.34 times faster than CPython, after small
   type-annotation edits; compiling `model/` too broke input validation (compiled classes check argument types
   strictly). Slower than PyPy and a build step after every change, so not adopted; an option for a CPython
-  distribution.
+  distribution (which, in the end, compiles the rewritten scoring with Cython instead, ADR 0064).
 * **No gain:** stopping the likes look-ahead's minimum at the lowest possible value (1.02 times); recomputing only the
   look-ahead's pairs that touch the changed slot (nothing to gain: every shared shift in the benchmark has two slots,
   so one pair); workload caps that account for overlapping slots (up to 23% fewer nodes, but 0.94 times on CPython,
@@ -899,7 +901,8 @@ open: about half the generated 48-hour inputs took over half an hour to search, 
 > [!WARNING]
 > **Not yet implemented.** Low priority.
 
-* **Tutorials**, now that TinyScheg runs end to end.
+* **Tutorials**, now that TinyScheg runs end to end. A getting-started guide for the graphical interface is
+  planned for the first release ([Phase 15](../roadmap.md#phase-15-a-first-release-version-10), step 6).
 * **A generated API reference** (e.g. mkdocstrings), replacing the hand-written pages in `docs/reference/api/`.
 * **Publishing the docs site**, e.g. to GitHub Pages. *Done* on 2026-11-24.
 

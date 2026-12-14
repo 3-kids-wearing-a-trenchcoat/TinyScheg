@@ -46,7 +46,8 @@ Architecture Decision Records (ADRs).
   * [Future work](explanation/future-work.md)
 * **[Decisions](decisions/README.md)** — the design decisions made so far and the reasoning behind them.
 
-There are no tutorials yet ([future work](explanation/future-work.md#documentation)).
+There are no tutorials yet ([future work](explanation/future-work.md#documentation)); a getting-started guide for the
+graphical interface is planned for the first release.
 
 ## Implementation status
 
@@ -77,14 +78,18 @@ The docs describe **intended** behaviour. Where existing code doesn't match it, 
 | Search (backtracking, ordering)     | Implemented and tested    |
 | Branch and bound (pocket)           | Implemented and tested    |
 | Parallel search                     | Implemented and tested    |
+| Physical core count (`cores`)       | Implemented and tested (ADR 0062) |
 | Search progress, Ctrl+C keeps best  | Implemented and tested    |
 | Next-period warning                 | Implemented and tested    |
 | Undo (change records)               | Implemented and tested    |
 | Scoring parameters and constants    | Implemented and tested    |
 | Scoring penalties                   | Implemented and tested    |
+| Compiled scoring (Cython)           | Implemented and tested (ADR 0064): `tools/build_scoring.py`, used in development; not yet in a release |
 | Output (CSV grid)                   | Implemented and tested    |
 | Output (XLSX, ODS)                  | Implemented and tested    |
 | Command-line interface              | Implemented and tested    |
+| Graphical interface (a local web page) | Not yet implemented (ADR 0063; Phase 15, step 4) |
+| Distribution (one file per system)  | Not yet implemented (ADR 0064; Phase 15, step 5) |
 | Schedule history                    | Implemented and tested    |
 | Schedule audit (development tool)   | Implemented and tested: rebuilt in Phase 13 (ADRs 0048–0051, 0053–0055) and validated (step 4); avoidable events as ADR 0057; two schedules compared against a shared typical rest (ADR 0058), not yet in `tools/tune.py`'s report |
 | Worker panel (development tool)     | Implemented and tested (ADRs 0052, 0055, 0056): the input files and the command; the model's answers are read by hand |

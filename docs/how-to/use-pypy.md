@@ -4,7 +4,7 @@
 > **Implemented.**
 
 [PyPy](https://pypy.org/) is a faster Python interpreter. It runs TinyScheg's search about 3 times faster than
-CPython, with exactly the same results, so it's the runner for development runs: the tests, the benchmark, the audit
+CPython running the plain Python, with exactly the same results, so it's the runner for development runs: the tests, the benchmark, the audit
 and tuning ([ADR 0033](../decisions/0033-pypy-for-development-runs.md)). CPython (the `tinyscheg` Conda environment,
 see [Development setup](development-setup.md)) stays the reference.
 

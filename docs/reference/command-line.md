@@ -40,12 +40,12 @@ file is written and an existing one is left as it was.
 
 The schedule written is the **best** legal one: the one with the lowest
 [penalty](../explanation/scoring.md), found by [branch and bound](../explanation/search-algorithm.md#branch-and-bound-the-pocket).
-The search runs to the end, with no limit, which can take a while: for the 24-hour `exampleInput.yml`, about 2
-seconds in parallel and 20 in one process (5½ on [PyPy](../how-to/use-pypy.md)), and much longer for longer
-schedules (the example stretched to 48 hours takes about 12 minutes in parallel on PyPy). These were measured on the
-desktop TinyScheg was developed on until 2026-11-16; the laptop used since is faster in one process (the example in
-14 s, 3.3 on PyPy), and 48-hour schedules take from minutes to hours
-([Speeds on the two machines](../explanation/future-work.md#speeds-on-the-two-machines-2026-11-16)). Its progress is shown as
+The search runs to the end, with no limit, which can take a while: for the 24-hour `exampleInput.yml`, about half a
+second in parallel and 2 seconds in one process with the scoring compiled
+([Development setup](../how-to/development-setup.md#compiling-the-scoring); 14 s in one process without it), and
+much longer for longer schedules: 48-hour schedules took from minutes to hours before the scoring was compiled. These
+were measured on the laptop TinyScheg has been developed on since 2026-11-16 (2026-12-14; the 48-hour times in
+November, [Speeds on the two machines](../explanation/future-work.md#speeds-on-the-two-machines-2026-11-16)). Its progress is shown as
 it goes (below), and Ctrl+C stops it, writing the best schedule found so far ([Stopping early](#stopping-early-ctrlc)). In parallel, the progress and the node counts are
 those of all processes together, and differ a little from run to run; the schedule doesn't.
 
@@ -57,8 +57,8 @@ While it runs, its progress is shown on standard error
 two lines redrawn in place: the best schedule found so far, and how far the search has got:
 
 ```
-best:     penalty 20.26 (likes 3.52, workload 32.65, rest 0.87), found after 0:23
-progress: 81.0% finished, 293,888 nodes, 0:26 elapsed, about 0:06 left (rough)
+best:     penalty 20.26 (likes 3.52, workload 32.76, rest 0.41), found after 0:11
+progress: 82.9% finished, 241,664 nodes, 0:11 elapsed, about 0:02 left (rough)
 ```
 
 * **Finished** is the share of the search space the search has finished: each partial schedule's share is split
@@ -70,19 +70,21 @@ progress: 81.0% finished, 293,888 nodes, 0:26 elapsed, about 0:06 left (rough)
 * The block is redrawn at most every `REDRAW_SECONDS` (0.25 s), each line cut to the terminal's width. When the
   search ends, it stays as last drawn, ending in `done` (or `interrupted`), and the summary follows. Where the
   terminal doesn't understand the codes for redrawing several lines, one line is redrawn instead, the progress
-  first: `81.0% finished, 293,888 nodes, 0:26 elapsed, about 0:06 left (rough) | best 20.26 after 0:23`.
+  first: `82.9% finished, 241,664 nodes, 0:11 elapsed, about 0:02 left (rough) | best 20.26 after 0:11`.
 
 When standard error isn't a terminal (redirected to a file, say), each better schedule found is reported on a line
 of its own, with the seconds since the search started, and a progress line every `PLAIN_PROGRESS_SECONDS` (60 s):
 
 ```
-tinyscheg: found penalty 20.92 after 0 s
-tinyscheg: found penalty 20.38 after 6 s
-tinyscheg: found penalty 20.26 after 23 s
+tinyscheg: found penalty 20.37 after 0 s
+tinyscheg: found penalty 20.35 after 2 s
+tinyscheg: found penalty 20.28 after 10 s
+tinyscheg: found penalty 20.26 after 11 s
 tinyscheg: 81.3% of the search finished after 60 s, 9,118,208 nodes, about 14 s left (rough)
 ```
 
-(The example ends before a minute; the last line is from a longer run.)
+(These examples are from the example in one process without the compiled scoring, ending before a minute; the last
+line is from a longer run. A schedule better by less than the decimals shown can repeat the line before it.)
 
 The best schedule is often found long before the search ends: the rest of the time goes into making sure nothing
 beats it. When it ends, two lines are printed on standard output: what was written, and the schedule's penalty —
@@ -90,7 +92,7 @@ lower is better — with its three parts before weighting, e.g.:
 
 ```
 wrote exampleInput_schedule.csv: 12 shifts, 17 slots, 9 workers
-penalty 20.26 (likes 3.52, workload 32.65, rest 0.87), the best possible
+penalty 20.26 (likes 3.52, workload 32.76, rest 0.41), the best possible
 ```
 
 A character standard output's encoding lacks, such as a letter in a path outside the Windows code page when the
@@ -127,7 +129,7 @@ summary says that it isn't proven the best, and how much of the search was finis
 
 ```
 wrote exampleInput_schedule.csv: 12 shifts, 17 slots, 9 workers
-penalty 20.26 (likes 3.52, workload 32.65, rest 0.87), the best found before the search was interrupted, not proven the best (81.0% of the search finished)
+penalty 20.26 (likes 3.52, workload 32.76, rest 0.41), the best found before the search was interrupted, not proven the best (82.9% of the search finished)
 ```
 
 The exit code is still 130, so a script can tell that the run didn't finish. If no schedule has been found yet,

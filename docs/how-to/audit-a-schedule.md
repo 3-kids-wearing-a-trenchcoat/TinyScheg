@@ -7,8 +7,8 @@ The [schedule audit](../explanation/schedule-audit.md) is a development tool tha
 grievances they could point to in a schedule, with the facts behind each and the changes that would remove it. These
 steps assume the `tinyscheg` environment is activated, from the repository root (see
 [Development setup](development-setup.md)). The tools live in `tools/`, outside the `tinyscheg` package, so `src/`
-has to be put on the import path with `PYTHONPATH=src`. [PyPy](use-pypy.md) runs them about 3 times faster, with
-the same results.
+has to be put on the import path with `PYTHONPATH=src`. They run fastest with the scoring compiled
+([Development setup](development-setup.md#compiling-the-scoring)) or on [PyPy](use-pypy.md), with the same results.
 
 ## Audit one schedule
 

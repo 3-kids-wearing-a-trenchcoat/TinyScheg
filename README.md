@@ -27,27 +27,27 @@ workers:
   # ...
 ```
 
-`python src/main.py exampleInput.yml -o schedule.csv` finds the best schedule in a couple of seconds and proves
-that no better one exists:
+`python src/main.py exampleInput.yml -o schedule.csv` finds the best schedule in under a second and proves that
+no better one exists:
 
 ```text
-penalty 20.26 (likes 3.52, workload 32.65, rest 0.87), the best possible
+penalty 20.26 (likes 3.52, workload 32.76, rest 0.41), the best possible
 ```
 
 | time (Jan 1)  | front gate         | desk    |
 |---------------|--------------------|---------|
-| 00:00–03:00   | Ninsun & Jill      |         |
+| 00:00–03:00   | Enkidu & Jill      |         |
 | 03:00–06:00   | Gilgamesh & Siduri |         |
-| 06:00–07:00   | Enkidu & Shamhat   |         |
-| 07:00–08:00   | Jeff               |         |
-| 08:00–10:00   | Jeff               | Jack    |
-| 10:00–12:00   | Anne               | Jack    |
-| 12:00–13:00   | Anne               | Jill    |
-| 13:00–16:00   | Ninsun             | Jill    |
+| 06:00–07:00   | Jeff & Shamhat     |         |
+| 07:00–08:00   | Anne               |         |
+| 08:00–10:00   | Anne               | Jack    |
+| 10:00–12:00   | Ninsun             | Jack    |
+| 12:00–13:00   | Ninsun             | Jill    |
+| 13:00–16:00   | Jeff               | Jill    |
 | 16:00–19:00   | Siduri             | Shamhat |
-| 19:00–20:00   | Enkidu & Gilgamesh | Shamhat |
-| 20:00–22:00   | Enkidu & Gilgamesh |         |
-| 22:00–00:00   | Jeff & Anne        |         |
+| 19:00–20:00   | Gilgamesh & Enkidu | Shamhat |
+| 20:00–22:00   | Gilgamesh & Enkidu |         |
+| 22:00–00:00   | Ninsun & Anne      |         |
 
 The schedule can be written as CSV, Excel (`.xlsx`) or OpenDocument (`.ods`).
 
@@ -67,14 +67,17 @@ The schedule can be written as CSV, Excel (`.xlsx`) or OpenDocument (`.ods`).
 
 The design is documented in full: the [docs](docs/index.md) follow the [Diátaxis](https://diataxis.fr/)
 structure, with every design decision recorded in an [Architecture Decision Record](docs/decisions/README.md)
-(55 so far), and the code is covered by over 750 tests, run on both CPython and PyPy with identical results.
+(64 so far), and the code is covered by over 800 tests, run on both CPython, with the scoring compiled by Cython,
+and PyPy, running it as plain Python, with identical results.
 
 ## Status
 
 > [!NOTE]
 > **Work in progress.** TinyScheg runs end to end and writes the fairest schedule that meets every hard
-> constraint. A 24-hour schedule takes seconds to minutes; longer ones can take much more. See the
-> [roadmap](docs/roadmap.md) for what's next, and [the docs](docs/index.md) for the status of each component.
+> constraint. A 24-hour schedule takes seconds to minutes; longer ones can take much more. Under way for a first
+> release: a graphical interface, as a page in the browser, and a single file to download and open on Windows and
+> Linux. See the [roadmap](docs/roadmap.md) for what's next, and [the docs](docs/index.md) for the status of each
+> component.
 
 ## Getting started
 
@@ -83,9 +86,12 @@ TinyScheg uses a [Conda](https://docs.conda.io/) environment:
 ```bash
 conda env create -f environment.yml
 conda activate tinyscheg
+python tools/build_scoring.py
 ```
 
-See [Development setup](docs/how-to/development-setup.md) for details.
+The last line compiles the scoring with Cython, which makes the search about 6 times faster and needs a C compiler;
+without it, the program runs the same, as plain Python. See
+[Development setup](docs/how-to/development-setup.md) for details.
 
 To create a schedule, run from the repository root:
 

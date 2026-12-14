@@ -6,9 +6,10 @@ partial schedule, and branches that can't beat the best complete schedule found 
 
 > [!NOTE]
 > **Implemented** in [`csp/search.py`](../reference/api/search.md), tested, and used by the command line. The search
-> always runs to the end, with no limit, in [parallel processes](#parallel-search) by default: about 2 seconds for
-> the 24-hour example (20 in one process), while a 48-hour schedule can take much longer (about 12 minutes for the
-> example stretched to 48 hours, in parallel on PyPy). It shows
+> always runs to the end, with no limit, in [parallel processes](#parallel-search) by default: about half a second
+> for the 24-hour example with the scoring compiled (2 seconds in one process; 2026-12-14), while a 48-hour schedule
+> can take much longer (about 12 minutes for the example stretched to 48 hours, in parallel on PyPy, measured before
+> the scoring was rewritten and compiled). It shows
 > its [progress](#progress) as it goes, and can be stopped with Ctrl+C, keeping the best schedule found so far.
 > Making it faster is [future work](future-work.md#search-performance).
 
