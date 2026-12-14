@@ -221,8 +221,11 @@ Parameters: `assigned_load`, each worker's load so far; `caps`, the load of the 
 the same arithmetic.
 
 `water_filling(constants, assigned_load, caps, remaining)` gives the water-filling part and its level, as
-(total, level); `whole_slots(constants, assigned_load, caps, remaining, own_counts, level)` the whole-slot part
-(or `None` where it doesn't apply), from that level.
+(total, level), and `water_filling_of(power, availabilities, assigned_load, caps, remaining)` the same from the
+availabilities, which `IncrementalScore` keeps; `whole_slots(constants, assigned_load, caps, remaining, own_counts,
+level, availabilities=None)` the whole-slot part (or `None` where it doesn't apply), from that level. The water level
+is found by a sweep over each worker's change points, kept in order in reused arrays of plain numbers
+(`_WaterFiller`), and the total is added in a plain loop.
 
 ### `likes_penalty(constants, assignment) -> float`
 
@@ -312,8 +315,11 @@ Named constants: `MAX_LOAD_COMBINATIONS = 64` (per worker), `COMBINATIONS_CACHE_
 `OPTIMUM_GAP = 1e-12`, `MAX_MU_STEPS = 60`, `LOAD_TOLERANCE = 1e-9` (hours; so that a count or cap rounding put a hair
 short of a whole slot still allows it), `ROUNDING_MARGIN = 1e-9`.
 
-The exact combinations' evaluator is most of the search's time, so it's written for speed (plain comparisons, each
-term computed in place, the second candidate only where it differs), with the same arithmetic as the plain version.
+The evaluator is most of the search's time, so it's written for speed: one evaluator (`_OwnEvaluator`), reused and
+refilled for every bound, keeps each worker's sets as a table of plain numbers in arrays, and computes each
+candidate's term in place, with plain comparisons and the second candidate only where it differs. `_floor` and
+`_floor_divide` are written out so that the module gives Python's results when compiled with Cython, which the
+`.pxd` files beside the modules prepare for ([future work](../../explanation/future-work.md#faster-search-by-non-heuristic-means)).
 
 ## `incremental` module
 
@@ -350,6 +356,9 @@ Methods:
   those dropped from a domain change.
 * `undo()` — restore the totals from before the latest `assign`, exactly: saved values are put back, never
   subtracted.
+
+Each move's change in the likes, workload and rest totals, the likes look-ahead of a shift and the rest look-ahead
+are computed from tables of the constants made once per search (`_Tables`), with plain loops and lists.
 
 The assignment may already be partly filled, as with a history
 ([ADR 0031](../../decisions/0031-history-as-the-filled-part-of-one-schedule.md)): the totals of what's filled are

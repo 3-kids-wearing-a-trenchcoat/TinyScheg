@@ -6,18 +6,19 @@ also defines what these totals must equal, up to rounding.
 """
 from __future__ import annotations
 
-import bisect
+import math
+from array import array
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from tinyscheg.scoring.constants import ScoringConstants, integer_power
-from tinyscheg.scoring.penalty import (_assigned_load, _slots_by_worker, likes_total, normalized_likes,
-                                       pair_like_value, rest_deficit, rest_penalty, rest_term, shift_likes_lower_bound,
-                                       water_filling, whole_slots, worker_deficits, workload_total)
+from tinyscheg.scoring.constants import MICROSECONDS_PER_HOUR, ScoringConstants, integer_power
+from tinyscheg.scoring.penalty import (REST_POWER, _assigned_load, _slots_by_worker, likes_total, normalized_likes,
+                                       rest_penalty, shift_likes_lower_bound, water_filling_of, whole_slots,
+                                       worker_deficits, workload_total)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class _Saved:
     """Everything one assignment changed in an IncrementalScore, as it was before, so that undo restores it exactly."""
     likes: float
@@ -33,6 +34,187 @@ class _Saved:
     shift_bounds: tuple[tuple[int, float], ...]  # (shift index, its likes look-ahead before), for every one changed
     counts_lowered: tuple[Any, ...]              # each count lowered by one: (worker, load class), or with the global
                                                  # sets the load class
+
+
+class _Tables:
+    """
+    The constants the running totals read most often, as tables of plain numbers, so that the compiled module
+    (incremental.pxd) reads them in C; and the parts computed from them: each move's change in the likes, workload and
+    rest totals, a shift's likes look-ahead, and the rest look-ahead. Each computes what tinyscheg.scoring.penalty's
+    function of the same name does, with the same arithmetic.
+    """
+
+    def __init__(self, constants: ScoringConstants) -> None:
+        workers, slots = len(constants.workers), len(constants.slots)
+        self.workers, self.slots = workers, slots
+        self.power = constants.parameters.workload_power
+        self.rest_unit, self.rest_factor, self.rest_scale = constants.rest_unit, constants.rest_factor, constants.rest_scale
+        self.per_hour = MICROSECONDS_PER_HOUR
+        availabilities, worst_deficits = [0.0] * (workers + 1), [0.0] * (workers + 1)
+        for index, worker in enumerate(constants.workers):
+            availabilities[index], worst_deficits[index] = worker.availability, worker.worst_deficit
+        self.availabilities, self.worst_deficits = array("d", availabilities), array("d", worst_deficits)
+        self.slot_loads = array("d", list(constants.slot_load) + [0.0])
+        self.slot_hours = array("d", list(constants.slot_hours) + [0.0])
+        self.starts = array("q", list(constants.slot_start_microseconds) + [0])
+        self.ends = array("q", list(constants.slot_end_microseconds) + [0])
+        # per worker and slot, worker * slots + slot
+        at_start, at_end = [0.0], [0.0]
+        for worker_start, worker_end in zip(constants.unavailable_at_start, constants.unavailable_at_end):
+            at_start.extend(worker_start)
+            at_end.extend(worker_end)
+        self.unavailable_at_start, self.unavailable_at_end = array("d", at_start[1:] + [0.0]), array("d", at_end[1:] + [0.0])
+        values = [0.0]
+        for row in constants.pair_values:  # per worker and partner, worker * workers + partner
+            values.extend(row)
+        self.pair_values = array("d", values[1:] + [0.0])
+        # each slot's shift; each shift's slots one after another, shift k's from shift_starts[k] to shift_starts[k + 1]
+        members, shift_starts = [], [0]
+        for shift in constants.shifts:
+            for slot in shift.slots:
+                members.append(slot.index)
+            shift_starts.append(len(members))
+        self.slot_shift = array("i", [slot.shift_index for slot in constants.slots] + [0])
+        self.shift_members, self.shift_starts = array("i", members + [0]), array("i", shift_starts)
+        self.weights = array("d", [0.0]) * (slots + 1)  # the rest look-ahead's m(s), reused
+        self.position, self.change = 0, 0.0  # what rest_delta found besides its result
+
+    def likes_delta(self, slot: int, worker: int, assignment: Sequence[int | None]) -> float:
+        """What putting the worker in the slot adds to the likes total: their pairings with the shift's other filled
+        slots."""
+        shift = self.slot_shift[slot]
+        first, last = self.shift_starts[shift], self.shift_starts[shift + 1]
+        others = last - first - 1
+        if others == 0:
+            return 0.0
+        total = 0.0
+        for index in range(first, last):
+            other = self.shift_members[index]
+            partner = assignment[other]
+            if other != slot and partner is not None:
+                partner_index = partner
+                total += self.pair_values[worker * self.workers + partner_index] / others
+        return total
+
+    def workload_delta(self, worker: int, slot: int, load: float) -> float:
+        """What giving the worker (whose load so far is load) the slot adds to the sum of av * (load / av) ** p."""
+        availability = self.availabilities[worker]
+        if availability <= 0:
+            return 0.0
+        power = self.power
+        return availability * (integer_power((load + self.slot_loads[slot]) / availability, power)
+                               - integer_power(load / availability, power))
+
+    def rest_delta(self, worker: int, slot: int, slots: list[int], deficit: float) -> float:
+        """
+        What giving the worker the slot adds to their rest term; sets position, the slot's place among their slots,
+        and change, the change in their deficit in hours
+        :param worker: int
+        :param slot: int
+        :param slots: the worker's slots, in order
+        :param deficit: the worker's rest deficit so far
+        :return: the change in the worker's rest term
+        """
+        low, high = 0, len(slots)  # bisect_left
+        while low < high:
+            middle = (low + high) // 2
+            if slots[middle] < slot:
+                low = middle + 1
+            else:
+                high = middle
+        self.position, self.change = low, 0.0
+        if self.worst_deficits[worker] == 0:
+            return 0.0
+        has_earlier, has_later = low > 0, low < len(slots)
+        earlier = slots[low - 1] if has_earlier else 0
+        later = slots[low] if has_later else 0
+        change = 0.0
+        if has_earlier:
+            change += self.rest_deficit(worker, earlier, slot)
+        if has_later:
+            change += self.rest_deficit(worker, slot, later)
+        if has_earlier and has_later:
+            change -= self.rest_deficit(worker, earlier, later)
+        self.change = change
+        return self.rest_term(worker, deficit + change) - self.rest_term(worker, deficit)
+
+    def rest_deficit(self, worker: int, earlier: int, later: int) -> float:
+        """penalty.rest_deficit: the hours by which the rest between the two slots falls short of its target."""
+        away = (self.unavailable_at_start[worker * self.slots + later]
+                - self.unavailable_at_end[worker * self.slots + earlier])
+        gap = self.starts[later] - self.ends[earlier]
+        rest = gap / self.per_hour - away
+        shortfall = self.rest_factor * self.slot_hours[earlier] - rest  # constants.rest_target
+        return shortfall if shortfall > 0.0 else 0.0
+
+    def rest_term(self, worker: int, deficit: float) -> float:
+        """penalty.rest_term: the worker's term of the rest penalty."""
+        worst = self.worst_deficits[worker]
+        if worst == 0 or self.rest_scale <= 0:
+            return 0.0
+        term = self.rest_unit / worst
+        for _ in range(REST_POWER):
+            term *= deficit
+        return term / self.rest_scale
+
+    def shift_bound(self, shift: int, assignment: Sequence[int | None], domains: Sequence[Sequence[int]]) -> float:
+        """penalty.shift_likes_lower_bound of the shift with this index."""
+        first, last = self.shift_starts[shift], self.shift_starts[shift + 1]
+        others = last - first - 1
+        if others == 0:
+            return 0.0
+        candidates = []
+        for index in range(first, last):
+            slot = self.shift_members[index]
+            worker = assignment[slot]
+            candidates.append((worker,) if worker is not None else domains[slot])
+        total = 0.0
+        for one in range(last - first):
+            firsts = candidates[one]
+            for two in range(one + 1, last - first):
+                seconds = candidates[two]
+                if not firsts or not seconds:
+                    continue  # an empty domain: there's no completion at all, so any value bounds it; 0 is the lowest
+                least = math.inf
+                for worker_index in firsts:
+                    for partner in seconds:
+                        value = self.pair_values[worker_index * self.workers + partner]
+                        if value < least:
+                            least = value
+                total += least / others
+        return total
+
+    def lookahead(self, assignment: Sequence[int | None], domains: Sequence[Sequence[int]], slots: list[list[int]],
+                  deficits: list[float], neighbours: Sequence[Sequence[int]]) -> float:
+        """IncrementalScore.rest_lookahead, from the worker's slots and deficits; 0 in weights marks a slot adding none."""
+        weights = self.weights
+        for slot in range(self.slots):
+            weights[slot] = 0.0
+            if assignment[slot] is not None:
+                continue
+            least, found = 0.0, False
+            for candidate in domains[slot]:
+                increase = self.rest_delta(candidate, slot, slots[candidate], deficits[candidate])
+                if increase <= 0:  # a worker who'd take it with no added deficit: m(s) = 0
+                    found = False
+                    break
+                if not found or increase < least:
+                    least, found = increase, True
+            if found:
+                weights[slot] = least
+        heaviest = 0.0
+        for slot in range(self.slots):
+            weight = weights[slot]
+            if weight == 0.0:
+                continue
+            group = weight
+            for other in neighbours[slot]:  # the earlier slots that conflict with it
+                if other >= slot:
+                    break
+                group += weights[other]
+            if group > heaviest:
+                heaviest = group
+        return heaviest
 
 
 class IncrementalScore:
@@ -86,6 +268,8 @@ class IncrementalScore:
                         self.counts[worker][load_class] += 1
         self._saved: list[_Saved] = []
         self._water: tuple[float, float] | None = None  # the current state's water-filling, once computed
+        self._tables = _Tables(constants)
+        self._availabilities = [worker.availability for worker in constants.workers]
 
     # --- the value order ---
 
@@ -100,9 +284,10 @@ class IncrementalScore:
         :param worker: int
         :return: the total, as score() would give it, up to rounding
         """
-        return self._total(self.likes + self._likes_delta(slot, worker),
-                           self.workload + self._workload_delta(worker, slot),
-                           self.rest + self._rest_delta(worker, slot)[0])
+        tables = self._tables
+        return self._total(self.likes + tables.likes_delta(slot, worker, self.assignment),
+                           self.workload + tables.workload_delta(worker, slot, self.load[worker]),
+                           self.rest + tables.rest_delta(worker, slot, self.slots[worker], self.deficits[worker]))
 
     # --- the lower bound ---
 
@@ -133,32 +318,7 @@ class IncrementalScore:
         :param neighbours: for each slot, the slots it conflicts with, ascending (Problem.neighbours)
         :return: the heaviest group's sum of m(s); 0 if no unfilled slot would raise the rest penalty
         """
-        weights: dict[int, float] = {}  # m(s) of each unfilled slot where it isn't 0
-        for slot, worker in enumerate(self.assignment):
-            if worker is not None:
-                continue
-            least = None
-            for candidate in self.domains[slot]:
-                increase = self._rest_delta(candidate, slot)[0]
-                if increase <= 0:  # a worker who'd take it with no added deficit: m(s) = 0
-                    least = None
-                    break
-                if least is None or increase < least:
-                    least = increase
-            if least is not None:
-                weights[slot] = least
-        heaviest = 0.0
-        for slot, weight in weights.items():
-            group = weight
-            for other in neighbours[slot]:  # the earlier slots that conflict with it
-                if other >= slot:
-                    break
-                other_weight = weights.get(other)
-                if other_weight is not None:
-                    group += other_weight
-            if group > heaviest:
-                heaviest = group
-        return heaviest
+        return self._tables.lookahead(self.assignment, self.domains, self.slots, self.deficits, neighbours)
 
     def _weighted_bound(self, workload: float) -> float:
         """The bound's weighted sum, from its workload part (normalized); the same expression for both bounds."""
@@ -171,7 +331,8 @@ class IncrementalScore:
     def _water_filling(self) -> tuple[float, float]:
         """water_filling of the running loads, caps and remaining load: computed once per state."""
         if self._water is None:
-            self._water = water_filling(self.constants, self.load, self.caps, self.remaining)
+            self._water = water_filling_of(self.constants.parameters.workload_power, self._availabilities, self.load,
+                                           self.caps, self.remaining)
         return self._water
 
     def _workload_bound(self) -> float:
@@ -180,7 +341,7 @@ class IncrementalScore:
         if constants.workload_unit == 0:
             return 0.0
         filled, level = self._water_filling()
-        whole = whole_slots(constants, self.load, self.caps, self.remaining, self.counts, level)
+        whole = whole_slots(constants, self.load, self.caps, self.remaining, self.counts, level, self._availabilities)
         return (filled if whole is None else max(filled, whole)) / constants.workload_unit
 
     # --- assigning and undoing ---
@@ -204,9 +365,11 @@ class IncrementalScore:
         old = (self.likes, self.workload, self.rest, self.likes_bound, self.remaining, self.load[worker],
                self.deficits[worker])
         # the scores, from the deltas, taken before the worker's load, deficit and slots change
-        rest_delta, position, deficit_change = self._rest_delta(worker, slot)
-        self.likes += self._likes_delta(slot, worker)
-        self.workload += self._workload_delta(worker, slot)
+        tables = self._tables
+        rest_delta = tables.rest_delta(worker, slot, self.slots[worker], self.deficits[worker])
+        position, deficit_change = tables.position, tables.change
+        self.likes += tables.likes_delta(slot, worker, self.assignment)
+        self.workload += tables.workload_delta(worker, slot, self.load[worker])
         self.rest += rest_delta
         self.deficits[worker] += deficit_change
         self.load[worker] += constants.slot_load[slot]
@@ -228,7 +391,7 @@ class IncrementalScore:
                 counts[candidate][load_class] -= 1
                 lowered.append((candidate, load_class))
         for narrowed_slot, domain in before.items():
-            current = set(self.domains[narrowed_slot])
+            current = self.domains[narrowed_slot]  # short: a list's own search is quicker than building a set
             narrowed_class = constants.slot_load_class[narrowed_slot]
             for dropped in domain:
                 if dropped not in current:
@@ -239,7 +402,7 @@ class IncrementalScore:
                         lowered.append((dropped, narrowed_class))
         # the likes look-ahead: only the shifts with a slot assigned or narrowed can change
         for shift in changed_shifts:
-            new = shift_likes_lower_bound(constants, constants.shifts[shift], self.assignment, self.domains)
+            new = tables.shift_bound(shift, self.assignment, self.domains)
             self.likes_bound += new - self.shift_bounds[shift]
             self.shift_bounds[shift] = new
         likes, workload, rest, likes_bound, remaining, load, deficit = old
@@ -277,50 +440,12 @@ class IncrementalScore:
         return (parameters.likes_weight * normalized + parameters.workload_weight * normalized_workload
                 + parameters.rest_weight * rest)
 
-    def _likes_delta(self, slot: int, worker: int) -> float:
-        """What putting the worker in the slot adds to the likes total: their pairings with the shift's other filled
-        slots."""
-        shift = self.constants.shifts[self.constants.slots[slot].shift_index]
-        others = len(shift.slots) - 1
-        if others == 0:
-            return 0.0
-        total = 0.0
-        for other in shift.slots:
-            partner = self.assignment[other.index]
-            if other.index != slot and partner is not None:
-                total += pair_like_value(self.constants, worker, partner) / others
-        return total
-
-    def _workload_delta(self, worker: int, slot: int) -> float:
-        """What giving the worker the slot adds to the sum of av * (load / av) ** p."""
-        availability = self.constants.workers[worker].availability
-        if availability <= 0:
-            return 0.0
-        power = self.constants.parameters.workload_power
-        load = self.load[worker]
-        return availability * (integer_power((load + self.constants.slot_load[slot]) / availability, power)
-                               - integer_power(load / availability, power))
-
     def _rest_delta(self, worker: int, slot: int) -> tuple[float, int, float]:
         """
         What giving the worker the slot adds to the rest total, and where the slot goes among their slots
         :return: (the change in the worker's rest term, the slot's position in their slots, the change in their
         deficit in hours)
         """
-        slots = self.slots[worker]
-        position = bisect.bisect_left(slots, slot)
-        worst = self.constants.workers[worker].worst_deficit
-        if worst == 0:
-            return 0.0, position, 0.0
-        earlier = slots[position - 1] if position > 0 else None
-        later = slots[position] if position < len(slots) else None
-        change = 0.0
-        if earlier is not None:
-            change += rest_deficit(self.constants, worker, earlier, slot)
-        if later is not None:
-            change += rest_deficit(self.constants, worker, slot, later)
-        if earlier is not None and later is not None:
-            change -= rest_deficit(self.constants, worker, earlier, later)
-        deficit = self.deficits[worker]
-        term_change = rest_term(self.constants, worker, deficit + change) - rest_term(self.constants, worker, deficit)
-        return term_change, position, change
+        tables = self._tables
+        term_change = tables.rest_delta(worker, slot, self.slots[worker], self.deficits[worker])
+        return term_change, tables.position, tables.change

@@ -40,8 +40,8 @@ release, started (2026-12-10; the order agreed with the author; step 1, clearing
 who must never share a shift, done, [ADR 0061](decisions/0061-workers-who-must-never-share-a-shift.md); step 3, the
 platform checks, started: spawned processes measured on Linux, 2026-12-11, and on a Windows virtual machine,
 2026-12-14, where whether the dependencies install on PyPy was checked too; psutil then dropped,
-[ADR 0062](decisions/0062-counting-physical-cores-without-psutil.md); the optional Cython lab done, 2026-12-14; the
-interface chosen, a local web page, [ADR 0063](decisions/0063-the-interface-as-a-local-web-page.md)).
+[ADR 0062](decisions/0062-counting-physical-cores-without-psutil.md); the optional Cython lab done, 2026-12-14, and
+its rewrite of the scoring brought in; PyPy's failing second search on Windows fixed; the interface chosen, a local web page, [ADR 0063](decisions/0063-the-interface-as-a-local-web-page.md)).
 
 ## Phase 1: Walking skeleton
 
@@ -990,7 +990,8 @@ on 2026-12-10; the details of each step are still open.
       ([future work](explanation/future-work.md#faster-search-by-non-heuristic-means)) (done 2026-12-14, in the lab
       only, Cython installed for it alone: with the scoring rewritten around tables of plain numbers, compiled
       CPython ran 5.1–5.5 times faster than CPython, ahead of PyPy on the current code; but PyPy running the
-      rewritten code was faster still on the long inputs, the rewrite helping it too)
+      rewritten code was faster still on the long inputs, the rewrite helping it too; then measured on the Windows
+      virtual machine, and the rewrite brought in, with its `.pxd` files, since it helps either way, 2026-12-14)
 - [ ] **4. The graphical interface,** alongside the command line: a page in the browser, opened automatically and
       served to this computer only, built with the standard library alone (chosen by the author over Qt on
       2026-12-14, [ADR 0063](decisions/0063-the-interface-as-a-local-web-page.md)). In two parts:

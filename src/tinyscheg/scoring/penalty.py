@@ -13,6 +13,7 @@ good schedules is kept, is the same on all of them.
 from __future__ import annotations
 
 import math
+from array import array
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -161,11 +162,19 @@ def shift_likes_lower_bound(constants: ScoringConstants, shift: Shift, assignmen
     values = constants.pair_values
     total = 0.0
     for first in range(len(candidates)):
+        firsts = candidates[first]
         for second in range(first + 1, len(candidates)):
-            if not candidates[first] or not candidates[second]:
+            seconds = candidates[second]
+            if not firsts or not seconds:
                 continue  # an empty domain: there's no completion at all, so any value bounds it; 0 is the lowest
-            total += min(values[worker][partner]
-                         for worker in candidates[first] for partner in candidates[second]) / others
+            least = math.inf
+            for worker in firsts:
+                row = values[worker]
+                for partner in seconds:
+                    value = row[partner]
+                    if value < least:
+                        least = value
+            total += least / others
     return total
 
 
@@ -245,20 +254,27 @@ def water_filling(constants: ScoringConstants, assigned_load: Sequence[float], c
     :param remaining: the load of the unfilled slots
     :return: (the bound, the water level the remaining load raises the workers to)
     """
-    power = constants.parameters.workload_power
-    pool: list[tuple[float, float, float]] = []  # (load / av, av, highest load / av) per worker
-    for index, worker in enumerate(constants.workers):
-        if worker.availability > 0:
-            pool.append((assigned_load[index] / worker.availability, worker.availability,
-                         (assigned_load[index] + caps[index]) / worker.availability))
-    level = _water_level(pool, remaining)
-    filled = math.fsum(availability * integer_power(min(max(ratio, level), highest), power)
-                       for ratio, availability, highest in pool)
-    return filled, level
+    availabilities = [worker.availability for worker in constants.workers]
+    return water_filling_of(constants.parameters.workload_power, availabilities, assigned_load, caps, remaining)
+
+
+def water_filling_of(power: int, availabilities: Sequence[float], assigned_load: Sequence[float],
+                     caps: Sequence[float], remaining: float) -> tuple[float, float]:
+    """
+    water_filling from the workers' availabilities, which IncrementalScore keeps rather than build them each time
+    :param power: p, the workload power
+    :param availabilities: av per worker
+    :param assigned_load: each worker's load so far
+    :param caps: each worker's cap
+    :param remaining: the load of the unfilled slots
+    :return: (the bound, the water level the remaining load raises the workers to)
+    """
+    filled = _WATER_FILLER.fill(power, availabilities, assigned_load, caps, remaining)
+    return filled, _WATER_FILLER.level
 
 
 def whole_slots(constants: ScoringConstants, assigned_load: Sequence[float], caps: Sequence[float], remaining: float,
-                counts: Sequence[Any], level: float) -> float | None:
+                counts: Sequence[Any], level: float, availabilities: Sequence[float] | None = None) -> float | None:
     """
     The whole-slot part of workload_bound_total, before normalizing (tinyscheg.scoring.whole_slots)
     :param constants: ScoringConstants
@@ -268,10 +284,12 @@ def whole_slots(constants: ScoringConstants, assigned_load: Sequence[float], cap
     :param counts: as workload_bound_total takes them: per load class, or with each worker's own sets, per worker and
     load class
     :param level: the water level, from water_filling
+    :param availabilities: av per worker, if the caller keeps them; otherwise taken from the constants
     :return: the bound, or None where it doesn't apply
     """
     power = constants.parameters.workload_power
-    availabilities = [worker.availability for worker in constants.workers]
+    if availabilities is None:
+        availabilities = [worker.availability for worker in constants.workers]
     if constants.own_whole_slot_sets:
         return own_whole_slot_bound(power, availabilities, assigned_load, caps, remaining, counts,
                                     constants.load_classes, level)
@@ -303,6 +321,97 @@ def _water_level(pool: list[tuple[float, float, float]], remaining: float) -> fl
         spread += slope * (point - level)
         level, slope = point, slope + change
     return level  # every worker is at their highest: the caps can't take all the load
+
+
+class _WaterFiller:
+    """
+    water_filling's sweep, with its change points kept in reused tables of plain numbers, so that the compiled module
+    (penalty.pxd) runs it in C: it runs at every node of the search. The points are kept in order as they're added,
+    by (point, change), as sorting the pairs would order them; the total is added in a plain loop, in worker order.
+    """
+
+    def __init__(self) -> None:
+        self.level = 0.0
+        self._allocate(0)
+
+    def _allocate(self, workers: int) -> None:
+        """Make room for this many workers' change points (two each)."""
+        self.points = array("d", [0.0]) * (2 * workers + 1)
+        self.changes = array("d", [0.0]) * (2 * workers + 1)
+        self.room = workers
+
+    def fill(self, power: int, availabilities: Sequence[float], loads: Sequence[float], caps: Sequence[float],
+             remaining: float) -> float:
+        """
+        The water-filling bound before normalizing; sets level, the water level
+        :param power: p
+        :param availabilities: av per worker
+        :param loads: each worker's load so far
+        :param caps: each worker's cap
+        :param remaining: the load to spread
+        :return: the sum of av * (load / av) ** p with each worker raised to the level, up to their highest
+        """
+        workers = len(availabilities)
+        if workers > self.room:
+            self._allocate(workers)
+        count = 0
+        for worker in range(workers):
+            availability = availabilities[worker]
+            if availability > 0:
+                load, cap = loads[worker], caps[worker]
+                ratio = load / availability
+                highest = (load + cap) / availability
+                if highest > ratio:  # each starts rising at their own load / av and stops at their highest
+                    count = self._insert(count, ratio, availability)
+                    count = self._insert(count, highest, -availability)
+        level = self._level(count, remaining)
+        self.level = level
+        filled = 0.0
+        for worker in range(workers):
+            availability = availabilities[worker]
+            if availability > 0:
+                load, cap = loads[worker], caps[worker]
+                ratio = load / availability
+                highest = (load + cap) / availability
+                raised = level if level > ratio else ratio  # min(max(ratio, level), highest)
+                if highest < raised:
+                    raised = highest
+                filled += availability * integer_power(raised, power)
+        return filled
+
+    def _insert(self, count: int, point: float, change: float) -> int:
+        """Add a change point among the first count, keeping them in (point, change) order; returns the new count."""
+        points, changes = self.points, self.changes
+        position = count
+        while position > 0 and (points[position - 1] > point
+                                or (points[position - 1] == point and changes[position - 1] > change)):
+            points[position], changes[position] = points[position - 1], changes[position - 1]
+            position -= 1
+        points[position], changes[position] = point, change
+        return count + 1
+
+    def _level(self, count: int, remaining: float) -> float:
+        """
+        _water_level, from the sorted change points: raising the level from L takes load at a rate (slope) equal to
+        the availability of the workers rising at L; sweep the points where the slope changes until the load is spread
+        :param count: how many change points there are
+        :param remaining: the load to spread
+        :return: the level; 0 if there's nothing to spread or nobody can take any load
+        """
+        if remaining <= 0 or count == 0:
+            return 0.0
+        points, changes = self.points, self.changes
+        level, spread, slope = points[0], 0.0, 0.0
+        for index in range(count):
+            point = points[index]
+            if slope > 0 and spread + slope * (point - level) >= remaining:
+                return level + (remaining - spread) / slope
+            spread += slope * (point - level)
+            level, slope = point, slope + changes[index]
+        return level  # every worker is at their highest: the caps can't take all the load
+
+
+_WATER_FILLER = _WaterFiller()  # reused by every water_filling
 
 
 def _assigned_load(constants: ScoringConstants, assignment: Sequence[int | None]) -> list[float]:

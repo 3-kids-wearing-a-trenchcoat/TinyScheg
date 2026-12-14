@@ -543,8 +543,12 @@ fixed, [Search algorithm](search-algorithm.md#parallel-search));
       (`1.0 // 0.1` is 9.0 in Python, 10.0 compiled), `math.floor` stays a call into Python, and one untyped call in
       the bound's loop kept every term a Python object, 4.5 times slower, without any error.
 
-  The rewrite stayed in the lab (its code is kept locally, outside the repository); whether to bring it in, and
-  which interpreter the release uses, is Phase 15's packaging choice (step 3).
+  On a Windows virtual machine (2026-12-14, 8 virtual cores, every schedule the same as Linux's), `hard_02` took
+  35.0 s on PyPy, 21.9 s on PyPy with the rewrite and 32.0 s compiled (Microsoft's compiler), in one process; with 8
+  processes, 8.2 s, 6.2 s and 5.4 s, compiled CPython ahead on every input there, since each PyPy process warms up
+  its compiler alone (the example: 1.7 s against 3.8 s). *The rewrite brought in* (the author, 2026-12-14), since it
+  helps either way, with its `.pxd` files, which do nothing unless it's compiled; nothing compiles it yet, and
+  Cython isn't a dependency. Which interpreter the release uses is Phase 15's packaging choice (step 3).
 
 Any of these must keep the result deterministic and exactly the same (the same best penalty, and the same schedule
 among equally good ones, or a rule for which one is kept), and adding a library needs the usual justification
