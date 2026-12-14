@@ -43,7 +43,8 @@ platform checks, done: spawned processes measured on Linux, 2026-12-11, and on a
 [ADR 0062](decisions/0062-counting-physical-cores-without-psutil.md); the optional Cython lab done, 2026-12-14, and
 its rewrite of the scoring brought in; PyPy's failing second search on Windows fixed; the packaging chosen, CPython
 with the scoring compiled, in one file, [ADR 0064](decisions/0064-cpython-with-compiled-scoring-in-one-file.md), and
-compiled in development too, by `tools/build_scoring.py`; the interface chosen, a local web page, [ADR 0063](decisions/0063-the-interface-as-a-local-web-page.md)).
+compiled in development too, by `tools/build_scoring.py`; the interface chosen, a local web page, [ADR 0063](decisions/0063-the-interface-as-a-local-web-page.md);
+next, step 4a, the search as a separate program the interface starts).
 
 ## Phase 1: Walking skeleton
 
@@ -1050,7 +1051,9 @@ Not scheduled; see [Future work](explanation/future-work.md) for each.
       best schedule (measurement 1: the same schedule, 0.74 of the time on the small inputs) (2026-11-18)
 - [x] Faster search by non-heuristic means, as far as it's worth going: PyPy for development runs (ADR 0033),
       parallel search (Phase 9, ADR 0041), and the bound without its whole-slot part checked first (2026-11-15); a
-      compiled core and domains as bitsets decided against for now (see future work)
+      compiled core and domains as bitsets decided against for now (see future work); the scoring then rewritten and
+      compiled with Cython after all, for the release and development on CPython (Phase 15, 2026-12-14,
+      [ADR 0064](decisions/0064-cpython-with-compiled-scoring-in-one-file.md))
 - [ ] Faster search for 48-hour first periods, with no history: after Phase 11, 2–12 minutes for the tier's five and
       1 hour 28 for seed 3009 on the laptop (6 hours before), most of it proving that nothing beats a schedule found
       early (deferred in Phase 10, reconsidered and kept deferred at the end of Phase 11, 2026-11-18). Leads: each
@@ -1063,8 +1066,13 @@ Not scheduled; see [Future work](explanation/future-work.md) for each.
 - [ ] A strong bound used only near the top of the tree, where a prune removes the most: a multiplier per slot, each
       worker's best set of slots found on its own, covering roles, overlaps, rest and workload together (too costly
       at every node; suggested 2026-11-16)
-- [ ] Parallel search where processes are spawned (Windows, macOS): measure the start-up cost, and reconsider the
-      default if need be, before distribution (scheduled in [Phase 15](#phase-15-a-first-release-version-10), step 3)
+- [x] Parallel search where processes are spawned (Windows, macOS): measure the start-up cost, and reconsider the
+      default if need be, before distribution (done in [Phase 15](#phase-15-a-first-release-version-10), step 3, 2026-12-11 and 2026-12-14)
+- [ ] PyPy on Windows: check on the virtual machine that clearing the last error before the shared values are made
+      (2026-12-14, [Parallel search](explanation/search-algorithm.md#parallel-search)) ends the failing second
+      search in one process: the test suite under PyPy there, and two searches in one process. Built without a
+      check, which the author left for later (2026-12-14); the release uses compiled CPython, so it matters for
+      development on Windows under PyPy
 - [ ] Explaining more fully why an input is infeasible
 - [x] Audit: why some samples have no easy fix at all (e.g. seed 150 of the example); answered in Phase 13, step 1
       (2026-11-19): requiring each step of a fix to be harmless, though each complaint there has a fix of 2 or 3

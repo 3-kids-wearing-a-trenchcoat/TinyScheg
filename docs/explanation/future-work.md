@@ -509,7 +509,8 @@ pocket sooner, or pruning more. The other way is to run the same search faster, 
   to create the parallel search's shared memory on Windows (`FileExistsError: Cannot find name for new mmap`, from
   the standard library's `multiprocessing`, seen in 3 tests but in none of 30 separate runs; CPython doesn't; a
 second round on the virtual machine found it certain from the second search in one process, and the cause, since
-fixed, [Search algorithm](search-algorithm.md#parallel-search));
+fixed, [Search algorithm](search-algorithm.md#parallel-search), though the fix is still to be checked on Windows,
+left for later by the author, 2026-12-14);
   and the development tool `tools/benchmarks/generate.py` doesn't run on Windows, since it times out with a Unix-only
   signal.
 * **Rewriting the hot modules in another language**, such as the search and scoring in a compiled language, called

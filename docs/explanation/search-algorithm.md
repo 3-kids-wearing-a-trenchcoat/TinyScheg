@@ -245,8 +245,9 @@ On Windows, PyPy failed every parallel search after the first in one process, un
 (`FileExistsError: Cannot find name for new mmap`, 2026-12-14). The standard library names each block of shared
 memory at random and takes any nonzero "last error" afterwards as that name being taken; on PyPy that reading never
 reflects the block just made, only what an earlier call left, such as the first search's pool. So the last error is
-set to 0 just before the shared values are made. A fresh run of the program never met it (none of 50 runs), but a
-graphical interface running several searches in one process would.
+set to 0 just before the shared values are made (not yet checked on Windows: left for later, 2026-12-14). A fresh
+run of the program never met it (none of 50 runs), but a graphical interface running several searches in one
+process would.
 
 ## Progress
 
