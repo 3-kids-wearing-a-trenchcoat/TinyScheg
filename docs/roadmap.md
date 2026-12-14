@@ -41,7 +41,9 @@ who must never share a shift, done, [ADR 0061](decisions/0061-workers-who-must-n
 platform checks, started: spawned processes measured on Linux, 2026-12-11, and on a Windows virtual machine,
 2026-12-14, where whether the dependencies install on PyPy was checked too; psutil then dropped,
 [ADR 0062](decisions/0062-counting-physical-cores-without-psutil.md); the optional Cython lab done, 2026-12-14, and
-its rewrite of the scoring brought in; PyPy's failing second search on Windows fixed; the interface chosen, a local web page, [ADR 0063](decisions/0063-the-interface-as-a-local-web-page.md)).
+its rewrite of the scoring brought in; PyPy's failing second search on Windows fixed; the packaging chosen, CPython
+with the scoring compiled, in one file, [ADR 0064](decisions/0064-cpython-with-compiled-scoring-in-one-file.md); the
+interface chosen, a local web page, [ADR 0063](decisions/0063-the-interface-as-a-local-web-page.md)).
 
 ## Phase 1: Walking skeleton
 
@@ -982,7 +984,13 @@ on 2026-12-10; the details of each step are still open.
       [future work](explanation/future-work.md#faster-search-by-non-heuristic-means); psutil then dropped, the cores
       counted with the standard library, so every dependency is pure Python:
       [ADR 0062](decisions/0062-counting-physical-cores-without-psutil.md), 2026-12-14)
-    - [ ] The packaging chosen: a folder with a portable PyPy and a launcher, or a CPython bundle
+    - [x] The packaging chosen: a folder with a portable PyPy and a launcher, or a CPython bundle (done 2026-12-14:
+      CPython with the scoring compiled by Cython, one file per system made by PyInstaller, Windows and Linux first
+      and macOS afterwards; development runs the compiled code too,
+      [ADR 0064](decisions/0064-cpython-with-compiled-scoring-in-one-file.md))
+    - [ ] The compiled scoring in development (ADR 0064): a build script compiling the modules with a `.pxd` file in
+      place, only what changed; a guard keeping the tests from running stale compiled modules; Cython and setuptools
+      in `environment.yml` (installed by the author); the how-to guides and `CLAUDE.md`'s instructions
     - [x] Optional, if time allows (the author, 2026-12-10): a lab measurement of the search's hottest parts
       rewritten in Cython with C types, on CPython against PyPy. Compiling the code as it is (mypyc, 2026-11-13) was
       slower than PyPy, but says nothing about code written with C types. Its result bears on the packaging; Cython
@@ -1002,8 +1010,10 @@ on 2026-12-10; the details of each step are still open.
     - [ ] **4b. The interface:** open and save an input; edit the workers, posts, period and preferences; run, with
       progress and a stop button; view the grid and export it (CSV, XLSX, ODS); continue to the next period with
       the history; show pairs of workers whose preferences conflict, and the warnings
-- [ ] **5. Distribution needing no installation:** per platform, one obvious file to click, for Windows and Linux,
-      possibly macOS, tested on each
+- [ ] **5. Distribution needing no installation:** per platform, one file to open, made by PyInstaller with the
+      compiled scoring ([ADR 0064](decisions/0064-cpython-with-compiled-scoring-in-one-file.md)): built by GitHub
+      Actions, which the author sets up with Claude's help, Linux's on an older distribution; Windows and Linux,
+      tested on each; macOS afterwards
 - [ ] **6. The release:** a version number, the README, a getting-started guide for the interface, a changelog.
       Merging into `main`, pushing and tagging are the author's
 

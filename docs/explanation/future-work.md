@@ -547,8 +547,10 @@ fixed, [Search algorithm](search-algorithm.md#parallel-search));
   35.0 s on PyPy, 21.9 s on PyPy with the rewrite and 32.0 s compiled (Microsoft's compiler), in one process; with 8
   processes, 8.2 s, 6.2 s and 5.4 s, compiled CPython ahead on every input there, since each PyPy process warms up
   its compiler alone (the example: 1.7 s against 3.8 s). *The rewrite brought in* (the author, 2026-12-14), since it
-  helps either way, with its `.pxd` files, which do nothing unless it's compiled; nothing compiles it yet, and
-  Cython isn't a dependency. Which interpreter the release uses is Phase 15's packaging choice (step 3).
+  helps either way, with its `.pxd` files, which do nothing unless it's compiled. The release then chosen to be
+  compiled CPython, and development to compile it too
+  ([ADR 0064](../decisions/0064-cpython-with-compiled-scoring-in-one-file.md)); until the build script is added,
+  nothing compiles it.
 
 Any of these must keep the result deterministic and exactly the same (the same best penalty, and the same schedule
 among equally good ones, or a rule for which one is kept), and adding a library needs the usual justification
@@ -916,8 +918,8 @@ open: about half the generated 48-hour inputs took over half an hour to search, 
 * **Simple distribution.** Per platform, something that needs no installation of Python or other dependencies, and
   can be used either from the command line or through the GUI. Windows and Linux versions, and possibly a macOS
   version. It needn't be a single file (the author, 2026-11-13), but a non-technical user must be able to just click one
-  obvious file to run it. One option is a folder with a portable PyPy inside (about 3 times faster than CPython on
-  the search, measured 2026-11-13) and a launcher; another is a CPython bundle (PyInstaller, Nuitka, or the Windows
-  embeddable Python), which those tools support and PyPy doesn't. Since every dependency became pure Python
-  ([ADR 0062](../decisions/0062-counting-physical-cores-without-psutil.md)), a PyPy folder needs nothing compiled,
-  while a CPython bundle with compiled scoring (the Cython lab above) needs a compiler on each system.
+  obvious file to run it; a single file if possible (the author, 2026-12-14). *Chosen* (2026-12-14,
+  [ADR 0064](../decisions/0064-cpython-with-compiled-scoring-in-one-file.md)): CPython with the scoring compiled by
+  Cython, one file per system made by PyInstaller and built by GitHub Actions; Windows and Linux first, macOS
+  afterwards. A folder with a portable PyPy was the other option, but no standard tool makes one file of it. Planned
+  in [Phase 15](../roadmap.md#phase-15-a-first-release-version-10).

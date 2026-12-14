@@ -122,6 +122,7 @@ nav:
       - 0061 Workers who must never share a shift: decisions/0061-workers-who-must-never-share-a-shift.md
       - 0062 Counting physical cores without psutil: decisions/0062-counting-physical-cores-without-psutil.md
       - 0063 The interface as a local web page: decisions/0063-the-interface-as-a-local-web-page.md
+      - 0064 The release as one compiled file: decisions/0064-cpython-with-compiled-scoring-in-one-file.md
 
 markdown_extensions:
   - admonition

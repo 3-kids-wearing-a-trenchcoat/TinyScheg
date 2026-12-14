@@ -54,7 +54,7 @@ ADR that supersedes the old one.
 | [0030](0030-history-in-scoring.md) | History in scoring: the history and the new schedule scored as one | Accepted, amended by [0031](0031-history-as-the-filled-part-of-one-schedule.md) |
 | [0031](0031-history-as-the-filled-part-of-one-schedule.md) | History as the already-filled part of one schedule | Accepted, refined by [0037](0037-worst-rest-deficit-from-scratch-over-the-history.md) |
 | [0032](0032-flat-penalty-parts.md) | Flat penalty parts: one event costs the same at any schedule length | Accepted, amended by [0039](0039-default-weights-from-the-users-trade-offs.md) |
-| [0033](0033-pypy-for-development-runs.md) | PyPy for development runs; the code stays Python 3.11-compatible | Accepted |
+| [0033](0033-pypy-for-development-runs.md) | PyPy for development runs; the code stays Python 3.11-compatible | Accepted; point 4 superseded by 0064 |
 | [0034](0034-never-back-to-back.md) | A worker is never assigned back-to-back shifts, whatever the minimum rest | Accepted |
 | [0035](0035-search-progress-and-keeping-the-best-on-interrupt.md) | The search shows its progress, and Ctrl+C keeps the best schedule found so far | Accepted |
 | [0036](0036-rest-targets-from-the-input-convex-per-worker.md) | Rest targets derived from the input, for the rest between two shifts, with each worker's shortfall squared | Accepted, amended by [0038](0038-rests-count-only-available-time.md) and [0059](0059-the-rest-target-is-owed-to-the-shift-just-done.md) |
@@ -85,6 +85,7 @@ ADR that supersedes the old one.
 | [0061](0061-workers-who-must-never-share-a-shift.md) | Workers who must never share a shift | Accepted |
 | [0062](0062-counting-physical-cores-without-psutil.md) | Counting physical cores without psutil | Accepted |
 | [0063](0063-the-interface-as-a-local-web-page.md) | The graphical interface as a local web page | Accepted |
+| [0064](0064-cpython-with-compiled-scoring-in-one-file.md) | The release as one file: CPython with the scoring compiled by Cython | Accepted |
 
 ## Template
 

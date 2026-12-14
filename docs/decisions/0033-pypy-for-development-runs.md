@@ -1,6 +1,7 @@
 # 0033. PyPy for development runs; the code stays Python 3.11-compatible
 
-**Status:** Accepted.
+**Status:** Accepted; point 4, the distribution, superseded by
+[ADR 0064](0064-cpython-with-compiled-scoring-in-one-file.md) (2026-12-14).
 
 ## Context
 
