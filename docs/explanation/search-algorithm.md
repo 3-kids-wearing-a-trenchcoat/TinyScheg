@@ -241,6 +241,13 @@ with their number: all 8 were running after about 1 s on CPython and 1.8 s on Py
 each, as before, took 3.3 s and 6.4 s. One process per physical core still paid off on every input but one, a
 4-second run on PyPy; on CPython, 8 processes ran 3 to 7 times faster than one.
 
+On Windows, PyPy failed every parallel search after the first in one process, unable to create the shared memory
+(`FileExistsError: Cannot find name for new mmap`, 2026-12-14). The standard library names each block of shared
+memory at random and takes any nonzero "last error" afterwards as that name being taken; on PyPy that reading never
+reflects the block just made, only what an earlier call left, such as the first search's pool. So the last error is
+set to 0 just before the shared values are made. A fresh run of the program never met it (none of 50 runs), but a
+graphical interface running several searches in one process would.
+
 ## Progress
 
 > [!NOTE]

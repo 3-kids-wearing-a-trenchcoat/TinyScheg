@@ -187,7 +187,9 @@ The number of processes used unless told otherwise: one per physical core, `core
 Named constants: `SUBTREES_PER_PROCESS = 32`, `SHARE_INTERVAL_NODES = 4096`, `POLL_SECONDS = 0.25`,
 `LOCK_TIMEOUT_SECONDS = 5.0` (reading the shared best gives up waiting for its lock and reads it anyway, only possible
 if a process was killed holding it). Processes are forked on Linux, inheriting the main process's state, and spawned
-elsewhere.
+elsewhere. On Windows, the thread's last error is set to 0 just before the shared values are made
+(`_clear_windows_last_error`), without which PyPy fails every search after the first in one process (see
+[Search algorithm](../../explanation/search-algorithm.md#parallel-search)).
 
 ## `cores` module
 

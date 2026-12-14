@@ -507,7 +507,9 @@ pocket sooner, or pruning more. The other way is to run the same search faster, 
   dropped, the cores counted with the standard library,
   [ADR 0062](../decisions/0062-counting-physical-cores-without-psutil.md)); PyPy sometimes fails
   to create the parallel search's shared memory on Windows (`FileExistsError: Cannot find name for new mmap`, from
-  the standard library's `multiprocessing`, seen in 3 tests but in none of 30 separate runs; CPython doesn't);
+  the standard library's `multiprocessing`, seen in 3 tests but in none of 30 separate runs; CPython doesn't; a
+second round on the virtual machine found it certain from the second search in one process, and the cause, since
+fixed, [Search algorithm](search-algorithm.md#parallel-search));
   and the development tool `tools/benchmarks/generate.py` doesn't run on Windows, since it times out with a Unix-only
   signal.
 * **Rewriting the hot modules in another language**, such as the search and scoring in a compiled language, called

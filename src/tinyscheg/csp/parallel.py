@@ -20,6 +20,7 @@ process waiting for it forever.
 """
 from __future__ import annotations
 
+import ctypes
 import math
 import multiprocessing
 import os
@@ -123,6 +124,19 @@ class _SubtreeResult:
     stuck_slot: int | None  # the stuck slot's index
 
 
+def _clear_windows_last_error() -> None:
+    """
+    On Windows, set the thread's last error to 0 before the shared values are allocated. The standard library gives
+    each block of shared memory a random name and takes any nonzero last error afterwards as that name being taken,
+    trying another, up to 100 times. On PyPy that reading never reflects the block just made, only what an earlier
+    call left: after the first search's pool had started, every later search in the same process failed with
+    "FileExistsError: Cannot find name for new mmap" (a Windows virtual machine, 2026-12-14). Setting it to 0 through
+    ctypes is what PyPy then reads; on CPython it changes nothing, since making the block sets it again.
+    """
+    if sys.platform == "win32":
+        ctypes.WinDLL("kernel32").SetLastError(0)
+
+
 class _Shared:
     """
     What the processes share: the best schedule so far (penalty total and parts, its subtree and its assignment), under
@@ -136,6 +150,7 @@ class _Shared:
         :param processes: the number of processes, for their progress
         """
         self.lock = context.Lock()
+        _clear_windows_last_error()
         self.total = context.Value("d", math.inf, lock=False)
         self.subtree = context.Value("q", NO_SUBTREE, lock=False)
         self.parts = context.Array("d", 3, lock=False)  # likes, workload, rest

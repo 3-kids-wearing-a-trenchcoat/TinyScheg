@@ -158,3 +158,25 @@ def test_the_default_is_one_process_per_physical_core(monkeypatch: pytest.Monkey
     assert parallel.default_processes() == 12
     monkeypatch.setattr(parallel.os, "cpu_count", lambda: None)
     assert parallel.default_processes() == 1
+
+
+class _FakeKernel32:
+    """Stands in for Windows's kernel32, recording the last errors set."""
+
+    def __init__(self, calls: list[int]) -> None:
+        self.calls = calls
+
+    def SetLastError(self, code: int) -> None:  # noqa: N802 (Windows's own name)
+        self.calls.append(code)
+
+
+def test_windows_last_error_is_cleared_before_the_shared_values(monkeypatch: pytest.MonkeyPatch) -> None:
+    # On Windows (PyPy failed a second search in one process otherwise, 2026-12-14); nowhere else
+    calls: list[int] = []
+    monkeypatch.setattr(parallel.ctypes, "WinDLL", lambda name: _FakeKernel32(calls), raising=False)
+    monkeypatch.setattr(parallel.sys, "platform", "linux")
+    parallel._clear_windows_last_error()
+    assert calls == []
+    monkeypatch.setattr(parallel.sys, "platform", "win32")
+    parallel._clear_windows_last_error()
+    assert calls == [0]

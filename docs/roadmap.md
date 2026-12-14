@@ -977,7 +977,8 @@ on 2026-12-10; the details of each step are still open.
       (2026-12-14): identical schedules, the processes started one after another, the default still paying off
     - [x] Whether the dependencies install on PyPy on Windows (psutil, the only compiled one) (2026-12-14: only with a
       C compiler, as psutil has no ready-built copy for PyPy; also found there, PyPy sometimes failing to create the
-      parallel search's shared memory on Windows; both are for the packaging choice,
+      parallel search's shared memory on Windows, fixed after a second round on the virtual machine showed it
+      certain from the second search in one process; both are for the packaging choice,
       [future work](explanation/future-work.md#faster-search-by-non-heuristic-means); psutil then dropped, the cores
       counted with the standard library, so every dependency is pure Python:
       [ADR 0062](decisions/0062-counting-physical-cores-without-psutil.md), 2026-12-14)
