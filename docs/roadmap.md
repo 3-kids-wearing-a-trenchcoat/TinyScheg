@@ -38,7 +38,7 @@ misses; [ADR 0060](decisions/0060-default-shift-share-0-25.md), the new default 
 author's review of the verdicts, and the rules written down, deferred until after version 1.0); Phase 15, a first
 release, started (2026-12-10; the order agreed with the author; step 1, clearing the decks, done; step 2, workers
 who must never share a shift, done, [ADR 0061](decisions/0061-workers-who-must-never-share-a-shift.md); step 3, the
-platform checks, started: spawned processes measured on Linux, 2026-12-11, and on a Windows virtual machine,
+platform checks, done: spawned processes measured on Linux, 2026-12-11, and on a Windows virtual machine,
 2026-12-14, where whether the dependencies install on PyPy was checked too; psutil then dropped,
 [ADR 0062](decisions/0062-counting-physical-cores-without-psutil.md); the optional Cython lab done, 2026-12-14, and
 its rewrite of the scoring brought in; PyPy's failing second search on Windows fixed; the packaging chosen, CPython
@@ -971,7 +971,7 @@ on 2026-12-10; the details of each step are still open.
     - [x] The docs: the input format, the CSP formulation, the search, infeasibility, the audit, future work
       (2026-12-10; also the domain model, the glossary, the API reference, the command line's errors, the status
       table, the README and the example input)
-- [ ] **3. Platform checks,** before the interface and the packaging are chosen:
+- [x] **3. Platform checks,** before the interface and the packaging are chosen (done 2026-12-14):
     - [x] The parallel search's start-up where processes are spawned (Windows, macOS), measured on Linux by forcing
       it, and the default reconsidered if need be (done 2026-12-11: schedules identical; start-up cut by loading the
       command line only in the main process; the default kept; standard output made to escape what its encoding
