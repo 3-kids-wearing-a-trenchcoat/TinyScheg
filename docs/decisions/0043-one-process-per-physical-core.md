@@ -1,6 +1,6 @@
 # 0043. By default, one search process per physical core
 
-**Status:** Accepted. Amends [ADR 0041](0041-parallel-search-with-the-sequential-result.md) (point 5).
+**Status:** Superseded by [0062](0062-counting-physical-cores-without-psutil.md) (the same default, the cores counted without psutil). Amends [ADR 0041](0041-parallel-search-with-the-sequential-result.md) (point 5).
 
 ## Context
 

@@ -1,8 +1,9 @@
-# `state`, `search`, `parallel` and `next_period` modules
+# `state`, `search`, `parallel`, `cores` and `next_period` modules
 
 Sources: [`src/tinyscheg/csp/state.py`](https://github.com/3-kids-wearing-a-trenchcoat/TinyScheg/blob/main/src/tinyscheg/csp/state.py),
 [`src/tinyscheg/csp/search.py`](https://github.com/3-kids-wearing-a-trenchcoat/TinyScheg/blob/main/src/tinyscheg/csp/search.py),
-[`src/tinyscheg/csp/parallel.py`](https://github.com/3-kids-wearing-a-trenchcoat/TinyScheg/blob/main/src/tinyscheg/csp/parallel.py) and
+[`src/tinyscheg/csp/parallel.py`](https://github.com/3-kids-wearing-a-trenchcoat/TinyScheg/blob/main/src/tinyscheg/csp/parallel.py),
+[`src/tinyscheg/csp/cores.py`](https://github.com/3-kids-wearing-a-trenchcoat/TinyScheg/blob/main/src/tinyscheg/csp/cores.py) and
 [`src/tinyscheg/csp/next_period.py`](https://github.com/3-kids-wearing-a-trenchcoat/TinyScheg/blob/main/src/tinyscheg/csp/next_period.py)
 
 See [Search algorithm](../../explanation/search-algorithm.md) for how the search works and why. As in
@@ -181,12 +182,27 @@ in the sequential order; its `finished` and `nodes` are those of the branches en
 
 ### `default_processes() -> int`
 
-The number of processes used unless told otherwise: one per physical core, `psutil.cpu_count(logical=False)`, or `os.cpu_count()` if that can't tell, at least 1 ([ADR 0043](../../decisions/0043-one-process-per-physical-core.md)).
+The number of processes used unless told otherwise: one per physical core, `cores.physical_cores()`, or `os.cpu_count()` if that can't tell, at least 1 ([ADR 0043](../../decisions/0043-one-process-per-physical-core.md), [ADR 0062](../../decisions/0062-counting-physical-cores-without-psutil.md)).
 
 Named constants: `SUBTREES_PER_PROCESS = 32`, `SHARE_INTERVAL_NODES = 4096`, `POLL_SECONDS = 0.25`,
 `LOCK_TIMEOUT_SECONDS = 5.0` (reading the shared best gives up waiting for its lock and reads it anyway, only possible
 if a process was killed holding it). Processes are forked on Linux, inheriting the main process's state, and spawned
 elsewhere.
+
+## `cores` module
+
+> [!NOTE]
+> **Implemented**, and covered by tests (`tests/test_cores.py`): Linux's and Windows's readings and macOS's command
+> are tested here with made-up answers, and the real count on whichever system runs the tests. macOS's real count is
+> untested. See [ADR 0062](../../decisions/0062-counting-physical-cores-without-psutil.md).
+
+### `physical_cores() -> int | None`
+
+The number of physical processor cores, counted with the standard library, each operating system its own way: on
+Linux, the distinct lists of logical processors sharing a core under `LINUX_CPU_FOLDER` (`core_cpus_list`, or
+`thread_siblings_list` on older kernels); on Windows, the core records of `GetLogicalProcessorInformationEx`
+(through `ctypes`); on macOS, `MACOS_COMMAND` (`sysctl -n hw.physicalcpu`, given up after
+`MACOS_COMMAND_TIMEOUT_SECONDS = 5.0`). `None` on any other system, or when the count fails.
 
 ## `next_period` module
 

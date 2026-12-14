@@ -503,7 +503,9 @@ pocket sooner, or pruning more. The other way is to run the same search faster, 
   than crashing the program (a graphical interface reading the search's output should ask for UTF-8; PyPy on
   Windows writes it in UTF-8 when redirected, CPython in the code page). On the Windows virtual machine, three more
   findings for the packaging: psutil has no ready-built copy for PyPy on any system, so pip compiles it, which
-  needs a C compiler (it worked there, with Visual Studio installed; a user's machine has none); PyPy sometimes fails
+  needs a C compiler (it worked there, with Visual Studio installed; a user's machine has none; psutil was then
+  dropped, the cores counted with the standard library,
+  [ADR 0062](../decisions/0062-counting-physical-cores-without-psutil.md)); PyPy sometimes fails
   to create the parallel search's shared memory on Windows (`FileExistsError: Cannot find name for new mmap`, from
   the standard library's `multiprocessing`, seen in 3 tests but in none of 30 separate runs; CPython doesn't);
   and the development tool `tools/benchmarks/generate.py` doesn't run on Windows, since it times out with a Unix-only

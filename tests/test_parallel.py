@@ -150,11 +150,11 @@ def test_command_line_jobs(tmp_path: pathlib.Path) -> None:
 
 
 def test_the_default_is_one_process_per_physical_core(monkeypatch: pytest.MonkeyPatch) -> None:
-    # ADR 0043: psutil's count of physical cores, or the operating system's count of processors if it can't tell
-    monkeypatch.setattr(parallel.psutil, "cpu_count", lambda logical=True: 6 if not logical else 12)
-    assert parallel.default_processes() == 6
-    monkeypatch.setattr(parallel.psutil, "cpu_count", lambda logical=True: None)
+    # ADR 0043, ADR 0062: the count of physical cores, or the operating system's count of processors if it can't tell
+    monkeypatch.setattr(parallel, "physical_cores", lambda: 6)
     monkeypatch.setattr(parallel.os, "cpu_count", lambda: 12)
+    assert parallel.default_processes() == 6
+    monkeypatch.setattr(parallel, "physical_cores", lambda: None)
     assert parallel.default_processes() == 12
     monkeypatch.setattr(parallel.os, "cpu_count", lambda: None)
     assert parallel.default_processes() == 1

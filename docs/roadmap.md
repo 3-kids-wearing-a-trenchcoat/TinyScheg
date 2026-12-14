@@ -39,7 +39,8 @@ author's review of the verdicts, and the rules written down, deferred until afte
 release, started (2026-12-10; the order agreed with the author; step 1, clearing the decks, done; step 2, workers
 who must never share a shift, done, [ADR 0061](decisions/0061-workers-who-must-never-share-a-shift.md); step 3, the
 platform checks, started: spawned processes measured on Linux, 2026-12-11, and on a Windows virtual machine,
-2026-12-14, where whether the dependencies install on PyPy was checked too).
+2026-12-14, where whether the dependencies install on PyPy was checked too; psutil then dropped,
+[ADR 0062](decisions/0062-counting-physical-cores-without-psutil.md)).
 
 ## Phase 1: Walking skeleton
 
@@ -976,7 +977,9 @@ on 2026-12-10; the details of each step are still open.
     - [x] Whether the dependencies install on PyPy on Windows (psutil, the only compiled one) (2026-12-14: only with a
       C compiler, as psutil has no ready-built copy for PyPy; also found there, PyPy sometimes failing to create the
       parallel search's shared memory on Windows; both are for the packaging choice,
-      [future work](explanation/future-work.md#faster-search-by-non-heuristic-means))
+      [future work](explanation/future-work.md#faster-search-by-non-heuristic-means); psutil then dropped, the cores
+      counted with the standard library, so every dependency is pure Python:
+      [ADR 0062](decisions/0062-counting-physical-cores-without-psutil.md), 2026-12-14)
     - [ ] The packaging chosen: a folder with a portable PyPy and a launcher, or a CPython bundle
     - [ ] Optional, if time allows (the author, 2026-12-10): a lab measurement of the search's hottest parts
       rewritten in Cython with C types, on CPython against PyPy. Compiling the code as it is (mypyc, 2026-11-13) was
