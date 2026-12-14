@@ -5,6 +5,7 @@ import dataclasses
 import datetime as dt
 import functools
 import pathlib
+import signal
 import statistics
 import sys
 
@@ -23,10 +24,15 @@ from tinyscheg.timing.datetime_range import DateTimeRange
 SEEDS = range(5)
 HOURS = 12
 
+# The generator gives up on slow candidates with a Unix-only timer signal; it's a development tool, run on Linux
+unix_timer = pytest.mark.skipif(not hasattr(signal, "SIGALRM"),
+                                reason="the generator's time limit uses a Unix-only signal")
+
 
 # --- the generator ---
 
 @pytest.mark.parametrize("seed", SEEDS)
+@unix_timer
 def test_generated_inputs_meet_the_requirements_and_have_a_legal_schedule(seed: int) -> None:
     generated = generate.generate(seed, HOURS)
     if generated is None:
@@ -40,10 +46,12 @@ def test_generated_inputs_meet_the_requirements_and_have_a_legal_schedule(seed: 
     assert knobs["workers"] == len(document["workers"]) == knobs["minimum_staff"] + knobs["slack"]
 
 
+@unix_timer
 def test_generation_is_deterministic() -> None:
     assert generate.generate(1, HOURS) == generate.generate(1, HOURS)
 
 
+@unix_timer
 def test_inputs_lacking_a_requirement_are_caught() -> None:
     generated = next(generate.generate(seed, HOURS) for seed in SEEDS if generate.generate(seed, HOURS))
     assert generated is not None
@@ -58,6 +66,7 @@ def test_inputs_lacking_a_requirement_are_caught() -> None:
         generate.check_requirements(document)
 
 
+@unix_timer
 def test_written_inputs_read_back_the_same(tmp_path: pathlib.Path) -> None:
     generated = next(generate.generate(seed, HOURS) for seed in SEEDS if generate.generate(seed, HOURS))
     assert generated is not None
@@ -67,6 +76,7 @@ def test_written_inputs_read_back_the_same(tmp_path: pathlib.Path) -> None:
     assert read_input(path) == parse_input(generated[0])
 
 
+@unix_timer
 def test_a_tier_keeps_the_same_inputs_for_any_number_of_jobs(tmp_path: pathlib.Path,
                                                               monkeypatch: pytest.MonkeyPatch) -> None:
     # solving is faked (an odd number of workers is "over the limit"), so the test is fast and doesn't depend on timing
@@ -99,6 +109,7 @@ def hard_inputs() -> tuple[tuple[dict, dict], ...]:
     return tuple(generated for seed in HARD_SEEDS if (generated := generate.generate_hard(seed)) is not None)
 
 
+@unix_timer
 def test_hard_inputs_follow_the_tiers_layout() -> None:
     assert len(hard_inputs()) >= 2
     away_hours = generate.HARD_AWAY_HOURS
@@ -134,11 +145,13 @@ def test_hard_inputs_follow_the_tiers_layout() -> None:
             assert (shift.time.end - shift.time.start) / dt.timedelta(hours=1) in lengths[shift.post.name]
 
 
+@unix_timer
 def test_hard_generation_is_deterministic() -> None:
     document, knobs = hard_inputs()[0]
     assert generate.generate_hard(knobs["seed"]) == (document, knobs)
 
 
+@unix_timer
 def test_both_periods_are_solved_as_the_tuning_runner_continues_them() -> None:
     generated = next(generate.generate(seed, HOURS) for seed in SEEDS if generate.generate(seed, HOURS))
     assert generated is not None
@@ -152,6 +165,7 @@ def test_both_periods_are_solved_as_the_tuning_runner_continues_them() -> None:
     assert (first[1], second[1]) == (first_result.penalty.total, second_result.penalty.total)
 
 
+@unix_timer
 def test_a_hard_input_whose_second_period_isnt_solved_is_skipped_with_the_reason(
         monkeypatch: pytest.MonkeyPatch) -> None:
     generated = hard_inputs()[0]
@@ -273,6 +287,7 @@ def test_compare_shows_both_tables_on_the_inputs_whose_schedules_differ() -> Non
         tune.compare_settings(rows + [result_row("trial", "w", max_changes=2)], "defaults", "trial")
 
 
+@unix_timer
 def test_one_run_finds_and_audits_the_best_schedule(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
     generated = next(generate.generate(seed, HOURS) for seed in SEEDS if generate.generate(seed, HOURS))
     assert generated is not None
@@ -290,6 +305,7 @@ def test_one_run_finds_and_audits_the_best_schedule(tmp_path: pathlib.Path, monk
     assert row["rest_longer"] == sum(tallied.longer_rest for tallied in tallies)  # ADR 0055
 
 
+@unix_timer
 def test_one_run_continues_for_a_second_period(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # day 2: the input continued for the same hours a day later (the period is 12 hours), with the first's schedule
     # as its history; a first period that leaves the second no legal schedule is recorded as such
@@ -362,6 +378,7 @@ def test_unit_tradeoffs_follow_the_formulas() -> None:
     assert not tune.unit_tradeoffs(tune.Setting("heavier rest", rest_weight=1))["like_about_one_short_rest"]
 
 
+@unix_timer
 def test_reaudit_redoes_the_audit_of_a_finished_stage_only(tmp_path: pathlib.Path,
                                                            monkeypatch: pytest.MonkeyPatch) -> None:
     generated = next(generate.generate(seed, HOURS) for seed in SEEDS if generate.generate(seed, HOURS))
@@ -392,6 +409,7 @@ def test_reaudit_redoes_the_audit_of_a_finished_stage_only(tmp_path: pathlib.Pat
     assert "complaints" in kept.read_text(encoding="utf-8")
 
 
+@unix_timer
 def test_compare_cards_prints_both_full_audit_reports(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch,
                                                        capsys: pytest.CaptureFixture[str]) -> None:
     generated = next(generate.generate(seed, HOURS) for seed in SEEDS if generate.generate(seed, HOURS))
@@ -436,6 +454,7 @@ def test_input_groups_split_the_manifest() -> None:
                                            | {b.name for b in multiday})
 
 
+@unix_timer
 def test_a_round_runs_its_settings_as_its_own_resumable_stage(tmp_path: pathlib.Path,
                                                               monkeypatch: pytest.MonkeyPatch) -> None:
     generated = next(generate.generate(seed, HOURS) for seed in SEEDS if generate.generate(seed, HOURS))
