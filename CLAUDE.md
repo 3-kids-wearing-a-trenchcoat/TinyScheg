@@ -69,9 +69,15 @@ Development runs (tests, benchmark, audit, tuning) also use PyPy 3.11, about 3 t
 **Python 3.11-compatible**, give exactly the same results on both interpreters (add lists of floats in the scoring
 with `math.fsum` or plain loops, never `sum()`), and close files explicitly (`with open(...)`). Run the tests under
 both: `conda run --no-capture-output -n tinyscheg python -m pytest` and `.pypy/bin/pypy3 -m pytest`.
+The scoring's hot modules, those with a `.pxd` file beside them in `src/tinyscheg/scoring/` (C types for Cython), are
+compiled for CPython in place by `python tools/build_scoring.py` (ADR 0064, `docs/how-to/development-setup.md`),
+which recompiles only what changed; CPython then runs them compiled (about 6 times faster), PyPy as plain Python.
+After editing any of them or a `.pxd` file, rebuild before running anything on CPython: the tests refuse to run on a
+stale build, but `src/main.py` and the tools don't check. Keep each `.pxd` file in step with its module, and mind
+the operations that compile differently from Python's (e.g. `//` on floats, see the how-to).
 The program's third-party dependencies are PyYAML (input) and openpyxl and odfpy (XLSX and ODS output), all pure
-Python (psutil was dropped by ADR 0062). MkDocs, Material and markdown-callouts are
-used only to build the docs, and pytest only for testing.
+Python (psutil was dropped by ADR 0062). Cython and setuptools are used only to compile the scoring, MkDocs,
+Material and markdown-callouts only to build the docs, and pytest only for testing.
 New libraries should only be introduced under one of the following circumstances:
 * A feature can't be implemented using the existing libraries.
 * Implementing a feature with existing libraries would be less efficient.

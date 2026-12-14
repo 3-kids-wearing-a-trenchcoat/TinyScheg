@@ -8,6 +8,11 @@ CPython, with exactly the same results, so it's the runner for development runs:
 and tuning ([ADR 0033](../decisions/0033-pypy-for-development-runs.md)). CPython (the `tinyscheg` Conda environment,
 see [Development setup](development-setup.md)) stays the reference.
 
+Since the scoring is compiled for CPython ([ADR 0064](../decisions/0064-cpython-with-compiled-scoring-in-one-file.md),
+[Compiling the scoring](development-setup.md#compiling-the-scoring)), compiled CPython is about as fast in one process
+(PyPy somewhat ahead on long runs) and faster with several, since each PyPy process warms up its compiler alone.
+PyPy stays the second interpreter for the tests: it runs the plain Python that the compiled modules come from.
+
 ## Setting up
 
 From the repository root, with the `tinyscheg` environment activated:

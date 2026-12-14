@@ -17,6 +17,11 @@ dependencies:
   # Testing (development only, not used by the program itself)
   - pytest=9.0.3
 
+  # Compiling the scoring (ADR 0064: python tools/build_scoring.py; needs a C compiler), for development runs on
+  # CPython and the release; not needed to run the plain Python
+  - cython=3.3.2
+  - setuptools=84.2.1
+
   - pip
   - pip:
       # Documentation site (docs only, not used by the program itself)

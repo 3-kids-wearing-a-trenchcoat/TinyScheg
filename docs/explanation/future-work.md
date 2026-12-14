@@ -549,8 +549,8 @@ fixed, [Search algorithm](search-algorithm.md#parallel-search));
   its compiler alone (the example: 1.7 s against 3.8 s). *The rewrite brought in* (the author, 2026-12-14), since it
   helps either way, with its `.pxd` files, which do nothing unless it's compiled. The release then chosen to be
   compiled CPython, and development to compile it too
-  ([ADR 0064](../decisions/0064-cpython-with-compiled-scoring-in-one-file.md)); until the build script is added,
-  nothing compiles it.
+  ([ADR 0064](../decisions/0064-cpython-with-compiled-scoring-in-one-file.md)), by `tools/build_scoring.py`
+  ([Development setup](../how-to/development-setup.md#compiling-the-scoring)).
 
 Any of these must keep the result deterministic and exactly the same (the same best penalty, and the same schedule
 among equally good ones, or a rule for which one is kept), and adding a library needs the usual justification

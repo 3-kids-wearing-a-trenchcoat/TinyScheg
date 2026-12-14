@@ -2,6 +2,10 @@
 /Algorithms/
 /site/
 __pycache__/
+# The compiled scoring, made by tools/build_scoring.py (ADR 0064): its build folder and the extension modules
+/build/
+/src/**/*.so
+/src/**/*.pyd
 # The project's PyPy, set up by tools/setup_pypy.py (ADR 0033)
 /.pypy/
 # Schedules written by TinyScheg next to their input (python src/main.py <input>.yml)

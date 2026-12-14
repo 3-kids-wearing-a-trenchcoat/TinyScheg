@@ -117,10 +117,17 @@ Dependencies point one way: `timing` ← `model` ← (`parsing`, `scoring`, `out
 using all of them. `parsing`, `csp` and `output` don't import each other; `scoring` depends only on `model` and
 `timing`, and `csp` uses it for branch and bound.
 
+Four of `scoring`'s modules, most of the search's time (`constants`, `penalty`, `whole_slots` and `incremental`),
+have a `.pxd` file beside them declaring C types: on CPython they're compiled with Cython into extension modules in
+the same folder, which Python loads instead of the `.py` files, about 6 times faster; PyPy runs the `.py` files
+([ADR 0064](../decisions/0064-cpython-with-compiled-scoring-in-one-file.md),
+[Development setup](../how-to/development-setup.md#compiling-the-scoring)).
+
 Tests live in `tests/`, one test file per module. Development tools live in `tools/`, outside the package: the
 independent schedule checker that verifies every hard constraint of a search result (`schedule_checker.py`), the
 [schedule audit](schedule-audit.md) (`audit.py`, `audit_sample.py`) and the worker panel that checks it
 ([ADR 0052](../decisions/0052-a-worker-panel-as-a-check-on-the-audit.md),
 [ADR 0056](../decisions/0056-the-worker-panel-states-when-each-complaint-counts.md), `worker_panel.py`), the
-[tuning](tuning.md) runner and benchmark generator (`tune.py`, `benchmarks/generate.py`), and the
-[PyPy setup](../how-to/use-pypy.md) (`setup_pypy.py`).
+[tuning](tuning.md) runner and benchmark generator (`tune.py`, `benchmarks/generate.py`), the
+[PyPy setup](../how-to/use-pypy.md) (`setup_pypy.py`), and the
+[scoring's build](../how-to/development-setup.md#compiling-the-scoring) (`build_scoring.py`).

@@ -42,8 +42,8 @@ platform checks, started: spawned processes measured on Linux, 2026-12-11, and o
 2026-12-14, where whether the dependencies install on PyPy was checked too; psutil then dropped,
 [ADR 0062](decisions/0062-counting-physical-cores-without-psutil.md); the optional Cython lab done, 2026-12-14, and
 its rewrite of the scoring brought in; PyPy's failing second search on Windows fixed; the packaging chosen, CPython
-with the scoring compiled, in one file, [ADR 0064](decisions/0064-cpython-with-compiled-scoring-in-one-file.md); the
-interface chosen, a local web page, [ADR 0063](decisions/0063-the-interface-as-a-local-web-page.md)).
+with the scoring compiled, in one file, [ADR 0064](decisions/0064-cpython-with-compiled-scoring-in-one-file.md), and
+compiled in development too, by `tools/build_scoring.py`; the interface chosen, a local web page, [ADR 0063](decisions/0063-the-interface-as-a-local-web-page.md)).
 
 ## Phase 1: Walking skeleton
 
@@ -988,9 +988,12 @@ on 2026-12-10; the details of each step are still open.
       CPython with the scoring compiled by Cython, one file per system made by PyInstaller, Windows and Linux first
       and macOS afterwards; development runs the compiled code too,
       [ADR 0064](decisions/0064-cpython-with-compiled-scoring-in-one-file.md))
-    - [ ] The compiled scoring in development (ADR 0064): a build script compiling the modules with a `.pxd` file in
+    - [x] The compiled scoring in development (ADR 0064): a build script compiling the modules with a `.pxd` file in
       place, only what changed; a guard keeping the tests from running stale compiled modules; Cython and setuptools
-      in `environment.yml` (installed by the author); the how-to guides and `CLAUDE.md`'s instructions
+      in `environment.yml` (installed by the author); the how-to guides and `CLAUDE.md`'s instructions (done
+      2026-12-14: `tools/build_scoring.py`, with `--force` and `--clean`; the tests stop on a build whose sources'
+      fingerprint has changed, `tests/conftest.py`; the example 6.4 times faster than plain CPython in one process;
+      [Development setup](how-to/development-setup.md#compiling-the-scoring))
     - [x] Optional, if time allows (the author, 2026-12-10): a lab measurement of the search's hottest parts
       rewritten in Cython with C types, on CPython against PyPy. Compiling the code as it is (mypyc, 2026-11-13) was
       slower than PyPy, but says nothing about code written with C types. Its result bears on the packaging; Cython
