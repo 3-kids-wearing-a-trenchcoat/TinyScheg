@@ -40,7 +40,8 @@ release, started (2026-12-10; the order agreed with the author; step 1, clearing
 who must never share a shift, done, [ADR 0061](decisions/0061-workers-who-must-never-share-a-shift.md); step 3, the
 platform checks, started: spawned processes measured on Linux, 2026-12-11, and on a Windows virtual machine,
 2026-12-14, where whether the dependencies install on PyPy was checked too; psutil then dropped,
-[ADR 0062](decisions/0062-counting-physical-cores-without-psutil.md)).
+[ADR 0062](decisions/0062-counting-physical-cores-without-psutil.md); the optional Cython lab done, 2026-12-14; the
+interface chosen, a local web page, [ADR 0063](decisions/0063-the-interface-as-a-local-web-page.md)).
 
 ## Phase 1: Walking skeleton
 
@@ -981,13 +982,17 @@ on 2026-12-10; the details of each step are still open.
       counted with the standard library, so every dependency is pure Python:
       [ADR 0062](decisions/0062-counting-physical-cores-without-psutil.md), 2026-12-14)
     - [ ] The packaging chosen: a folder with a portable PyPy and a launcher, or a CPython bundle
-    - [ ] Optional, if time allows (the author, 2026-12-10): a lab measurement of the search's hottest parts
+    - [x] Optional, if time allows (the author, 2026-12-10): a lab measurement of the search's hottest parts
       rewritten in Cython with C types, on CPython against PyPy. Compiling the code as it is (mypyc, 2026-11-13) was
       slower than PyPy, but says nothing about code written with C types. Its result bears on the packaging; Cython
       is a new library, so it needs the author's permission
-      ([future work](explanation/future-work.md#faster-search-by-non-heuristic-means))
-- [ ] **4. The graphical interface,** alongside the command line. The toolkit is still open: a page in the browser,
-      opened automatically and served to this computer only, or Qt (discussed 2026-12-10). Either way, in two parts:
+      ([future work](explanation/future-work.md#faster-search-by-non-heuristic-means)) (done 2026-12-14, in the lab
+      only, Cython installed for it alone: with the scoring rewritten around tables of plain numbers, compiled
+      CPython ran 5.1–5.5 times faster than CPython, ahead of PyPy on the current code; but PyPy running the
+      rewritten code was faster still on the long inputs, the rewrite helping it too)
+- [ ] **4. The graphical interface,** alongside the command line: a page in the browser, opened automatically and
+      served to this computer only, built with the standard library alone (chosen by the author over Qt on
+      2026-12-14, [ADR 0063](decisions/0063-the-interface-as-a-local-web-page.md)). In two parts:
     - [ ] **4a. The search as a separate program** that the interface starts: progress, warnings, each new best
       schedule and the result reported as lines it reads, and a request to stop that keeps the best schedule, as
       Ctrl+C does. The interface then depends only on the input format and those lines, not on the search's insides,

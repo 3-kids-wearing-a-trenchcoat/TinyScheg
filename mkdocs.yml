@@ -121,6 +121,7 @@ nav:
       - 0060 Default shift share 0.25: decisions/0060-default-shift-share-0-25.md
       - 0061 Workers who must never share a shift: decisions/0061-workers-who-must-never-share-a-shift.md
       - 0062 Counting physical cores without psutil: decisions/0062-counting-physical-cores-without-psutil.md
+      - 0063 The interface as a local web page: decisions/0063-the-interface-as-a-local-web-page.md
 
 markdown_extensions:
   - admonition

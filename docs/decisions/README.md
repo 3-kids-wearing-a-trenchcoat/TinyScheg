@@ -84,6 +84,7 @@ ADR that supersedes the old one.
 | [0060](0060-default-shift-share-0-25.md) | Default shift share 0.25 | Accepted |
 | [0061](0061-workers-who-must-never-share-a-shift.md) | Workers who must never share a shift | Accepted |
 | [0062](0062-counting-physical-cores-without-psutil.md) | Counting physical cores without psutil | Accepted |
+| [0063](0063-the-interface-as-a-local-web-page.md) | The graphical interface as a local web page | Accepted |
 
 ## Template
 

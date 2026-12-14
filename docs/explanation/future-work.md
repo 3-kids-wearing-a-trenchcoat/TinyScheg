@@ -521,7 +521,28 @@ pocket sooner, or pruning more. The other way is to run the same search faster, 
   [Phase 15](../roadmap.md#phase-15-a-first-release-version-10) (the author, 2026-12-10): mypyc (below) compiled the
   code as it is, with every value still a Python object, which says nothing about code written with C types, such as
   Cython's typed mode. The measurement: the hottest parts rewritten that way in the lab, timed on CPython against
-  PyPy, before anything is decided.
+  PyPy, before anything is decided. *Measured in the lab* (2026-12-14; Cython 3.3 on CPython 3.13, one process,
+  medians of 3 runs on the example and the hard inputs `hard_09`, `hard_03` and `hard_02`; every schedule the same as
+  the current code's):
+    * **Compiled as it is,** `scoring/` ran 1.8 times faster than CPython; PyPy, 2.1–4.0 times.
+    * **Rewritten with C types,** declared in `.pxd` files beside the `.py` files, which stay plain Python that PyPy
+      runs unchanged. First the whole-slot bound: each worker's sets kept as tables of plain numbers, in one evaluator
+      reused for every bound; the bound alone became 6 times faster than compiled as it is, and 1.7 times faster than
+      on PyPy. Then the incremental scoring (each move's change in the likes, workload and rest totals, and the rest
+      look-ahead, from tables of the constants) and the water-filling and likes look-aheads (plain loops instead of
+      generators, sets, sorting and a frozen record; the water-filling's sum in a plain loop rather than `fsum`).
+    * **In all,** compiled CPython ran 5.1–5.5 times faster than CPython (`hard_02`: 13.5 s against 73.7 s), ahead of
+      PyPy on the current code (18.3 s). But **PyPy running the rewritten code was faster still** on the long inputs
+      (11.3 s; `hard_03` 4.1 s against 4.5 s), the rewrite helping it as much; on the short ones compiled CPython was
+      ahead (the example in 2.2 s against 2.5 s).
+    * **Costs:** a C compiler on every system a release is built for; uncompiled CPython 1.3–1.5 times slower on the
+      rewritten code than on today's, so development on CPython would need the build step; `.pxd` files to keep in
+      step with the code; and pitfalls only the generated C shows: Cython's `//` on floats rounds unlike Python's
+      (`1.0 // 0.1` is 9.0 in Python, 10.0 compiled), `math.floor` stays a call into Python, and one untyped call in
+      the bound's loop kept every term a Python object, 4.5 times slower, without any error.
+
+  The rewrite stayed in the lab (its code is kept locally, outside the repository); whether to bring it in, and
+  which interpreter the release uses, is Phase 15's packaging choice (step 3).
 
 Any of these must keep the result deterministic and exactly the same (the same best penalty, and the same schedule
 among equally good ones, or a rule for which one is kept), and adding a library needs the usual justification
@@ -882,7 +903,8 @@ open: about half the generated 48-hour inputs took over half an hour to search, 
 > [Phase 15](../roadmap.md#phase-15-a-first-release-version-10) (2026-12-10).
 
 * **A graphical interface.** A GUI for people put off by the command line, alongside the command-line interface
-  rather than replacing it. It shows the pairs of workers whose preferences conflict (one likes the other, who
+  rather than replacing it: a local web page, opened by itself in the browser
+  ([ADR 0063](../decisions/0063-the-interface-as-a-local-web-page.md), 2026-12-14). It shows the pairs of workers whose preferences conflict (one likes the other, who
   dislikes them), so that whoever makes the schedule can decide how to read them
   ([symmetric preferences](#symmetric-preferences), decided against).
 * **Simple distribution.** Per platform, something that needs no installation of Python or other dependencies, and
@@ -890,4 +912,6 @@ open: about half the generated 48-hour inputs took over half an hour to search, 
   version. It needn't be a single file (the author, 2026-11-13), but a non-technical user must be able to just click one
   obvious file to run it. One option is a folder with a portable PyPy inside (about 3 times faster than CPython on
   the search, measured 2026-11-13) and a launcher; another is a CPython bundle (PyInstaller, Nuitka, or the Windows
-  embeddable Python), which those tools support and PyPy doesn't.
+  embeddable Python), which those tools support and PyPy doesn't. Since every dependency became pure Python
+  ([ADR 0062](../decisions/0062-counting-physical-cores-without-psutil.md)), a PyPy folder needs nothing compiled,
+  while a CPython bundle with compiled scoring (the Cython lab above) needs a compiler on each system.
