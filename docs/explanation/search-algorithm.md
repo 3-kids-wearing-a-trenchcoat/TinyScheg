@@ -234,6 +234,13 @@ on PyPy (0.55 s on CPython). Even then, one process per physical core still paid
 keep this low, `src/main.py` loads the command line only when run as the program, since each spawned process
 imports it.
 
+Measured on a Windows 11 virtual machine (2026-12-14; 8 virtual cores on 4 physical ones with two threads each,
+Windows Defender on, 8 processes): the schedules are byte-identical to Linux's, on CPython and PyPy. Windows starts
+the processes one after another on all but the smallest input, each waiting for the one before, so start-up grows
+with their number: all 8 were running after about 1 s on CPython and 1.8 s on PyPy, where loading the command line in
+each, as before, took 3.3 s and 6.4 s. One process per physical core still paid off on every input but one, a
+4-second run on PyPy; on CPython, 8 processes ran 3 to 7 times faster than one.
+
 ## Progress
 
 > [!NOTE]

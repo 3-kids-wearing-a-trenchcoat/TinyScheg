@@ -491,14 +491,23 @@ pocket sooner, or pruning more. The other way is to run the same search faster, 
   [Parallel search](search-algorithm.md#parallel-search)). The schedules stay identical; starting costs a fraction
   of a second, about 1 s on PyPy in the worst case measured, once `src/main.py` stopped loading the command line in
   each process; the default of one process per physical core is kept. Linux stands in for correctness and for each
-  process's own start-up work, not for how fast Windows creates processes (slower, and antivirus software may add to
-  it), nor for whether they start together or one after another, which depends on the size of the pipes the problem
-  is sent through (Microsoft doesn't document the default); a run on Windows would place it. Found along the way,
+  process's own start-up work, not for how fast Windows creates processes, nor for whether they start together or
+  one after another, which depends on the size of the pipes the problem is sent through. *Measured on a Windows 11
+  virtual machine* (2026-12-14, 8 processes): identical schedules; the processes start one after another, so
+  start-up takes about 1 s on CPython and 1.8 s on PyPy (3.3 s and 6.4 s before `src/main.py`'s change), growing
+  with the number of processes; the default still pays off. Found along the way,
   for the [packaging](#accessibility-for-non-technical-users): on Windows, PyPy 3.11 can't run more than about 60
   processes (which matters only with 61 or more physical cores; CPython 3.13 has no such limit); on runs under about 3 s, CPython with spawned processes
   beat PyPy, whose processes each warm up their compiler alone, while on longer runs PyPy is far ahead; and standard
   output on Windows uses the code page when redirected, so characters outside it are now written as escapes rather
-  than crashing the program (a graphical interface reading the search's output should ask for UTF-8).
+  than crashing the program (a graphical interface reading the search's output should ask for UTF-8; PyPy on
+  Windows writes it in UTF-8 when redirected, CPython in the code page). On the Windows virtual machine, three more
+  findings for the packaging: psutil has no ready-built copy for PyPy on any system, so pip compiles it, which
+  needs a C compiler (it worked there, with Visual Studio installed; a user's machine has none); PyPy sometimes fails
+  to create the parallel search's shared memory on Windows (`FileExistsError: Cannot find name for new mmap`, from
+  the standard library's `multiprocessing`, seen in 3 tests but in none of 30 separate runs; CPython doesn't);
+  and the development tool `tools/benchmarks/generate.py` doesn't run on Windows, since it times out with a Unix-only
+  signal.
 * **Rewriting the hot modules in another language**, such as the search and scoring in a compiled language, called
   from Python. *Decided against for now (2026-11-15).* It's the one option with much potential left, but it needs a
   build toolchain, either gives up PyPy or keeps two implementations, complicates the simple
